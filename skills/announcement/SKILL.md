@@ -11,7 +11,7 @@ Public content endpoint for BingX announcements and notices. **No authentication
 
 | Endpoint | Method | Description | Required | Optional |
 |----------|--------|-------------|----------|----------|
-| `/openApi/content/v1/announcement` | GET | Announcements by module type (paginated) | None | contentType, language, page |
+| `/openApi/content/v1/announcement` | GET | Announcements by module type (paginated) | contentType | language, page, pageSize |
 
 ---
 
@@ -19,9 +19,10 @@ Public content endpoint for BingX announcements and notices. **No authentication
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `contentType` | string | No | Module type (see Enums below). Omit to get default or all. |
+| `contentType` | string | Yes | Module type (see Enums below). Required by the backend. |
 | `language` | string | No | Language: `zh-tw` (Traditional Chinese), `en-us` (English). |
 | `page` | integer | No | Page number for pagination; minimum **1**. |
+| `pageSize` | integer | No | Number of records per page. |
 
 ### contentType (Enum)
 
@@ -130,7 +131,7 @@ const data = await fetchContent("/openApi/content/v1/announcement", {
   language: "en-us",
   page: 1,
 });
-// data.list[].title, data.list[].time, data.list[].link
+// data.list[].title, data.list[].releaseTime, data.list[].url
 ```
 
 **Latest announcements, Traditional Chinese, page 1:**
@@ -141,7 +142,7 @@ const data = await fetchContent("/openApi/content/v1/announcement", {
   language: "zh-tw",
   page: 1,
 });
-// data.list[].title, data.list[].time, data.list[].link
+// data.list[].title, data.list[].releaseTime, data.list[].url
 ```
 
 **Crypto scout, Traditional Chinese:**
@@ -152,7 +153,7 @@ const data = await fetchContent("/openApi/content/v1/announcement", {
   language: "zh-tw",
   page: 1,
 });
-// data.list[].title, data.list[].time, data.list[].link
+// data.list[].title, data.list[].releaseTime, data.list[].url
 ```
 
 **System maintenance notices:**
@@ -163,7 +164,7 @@ const data = await fetchContent("/openApi/content/v1/announcement", {
   language: "zh-tw",
   page: 1,
 });
-// data.list[].title, data.list[].time, data.list[].link
+// data.list[].title, data.list[].releaseTime, data.list[].url
 ```
 
 **cURL example (no signature required):**

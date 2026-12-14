@@ -31,15 +31,15 @@ Real-time market data streams for BingX spot trading via WebSocket. No authentic
 
 ### Enums
 
-* **depth level**: `5` | `10` | `20` | `50` | `100` (default 20)
-* **kline interval**: `1min` | `3min` | `5min` | `15min` | `30min` | `1h` | `2h` | `4h` | `6h` | `8h` | `12h` | `1d` | `3d` | `1w` | `1M`
+* **depth level**: `5` | `10` | `20` | `50` | `100` | `500` | `1000` (default 20; no `@interval` suffix)
+* **kline interval**: `1min` | `3min` | `5min` | `15min` | `30min` | `60min` | `2hour` | `4hour` | `6hour` | `8hour` | `12hour` | `1day` | `3day` | `1week` | `1mon`
 
-> **Note**: Spot kline intervals use `min` suffix (e.g., `1min`) unlike swap which uses `m` (e.g., `1m`).
+> **Important:** Spot WS kline intervals use `60min` / `2hour` / `1day` / `1week` / `1mon` (NOT `1h` / `2h` / `1d` / `1w` / `1M`). Spot `@incrDepth` returns `bids`/`asks` as JSON objects (`{ price: qty }`), not arrays.
 
 ### Parameter Validation Rules
 
 * **symbol**: Must match `^[A-Z0-9]+-[A-Z]+$`; max 20 characters (e.g., `BTC-USDT`)
-* **level**: Must be one of `5`, `10`, `20`, `50`, `100`
+* **level**: Must be one of `5`, `10`, `20`, `50`, `100`, `500`, `1000`
 * **interval** (kline): Must exactly match one of the kline enum values above
 
 ---
@@ -184,7 +184,7 @@ When the user's request is vague (e.g. "subscribe to spot market" or "stream spo
 ### When kline interval is missing
 
 > Please select a K-line interval:
-> - 1min (1 minute) / 5min / 15min / 1h / 4h / 1d / 1w
+> - 1min (1 minute) / 5min / 15min / 60min / 4hour / 1day / 1week
 
 ### Depth level handling
 

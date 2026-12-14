@@ -22,7 +22,7 @@ Rate limit: 5/s per UID.
 |-----------|------|----------|-------------|
 | `symbol` | string | Yes | Trading pair, e.g. `BTC-USD` |
 | `side` | string | Yes | Buying and selling direction SELL, BUY |
-| `positionSide` | string | No | Position direction, single position must fill in BOTH, two-way position can only choose LONG or SHORT, if it is empty, t|
+| `positionSide` | string | Yes | Position direction: `BOTH` in one-way mode; `LONG` or `SHORT` in hedge (dual-position) mode |
 | `type` | string | Yes | Order type: `MARKET`, `LIMIT`, `STOP_MARKET`, `STOP`, `TAKE_PROFIT_MARKET`, `TAKE_PROFIT` |
 | `quantity` | float64 | No | Order quantity in contracts. Required unless `closePosition: true` |
 | `price` | float | No | Commission price |
@@ -48,7 +48,7 @@ Build and validate the nested object first, convert `stopPrice` and optional `pr
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `orderId` | int64 | System-generated order ID |
+| `orderId` | string | System-generated order ID (serialized as JSON string via `json:",string"`) |
 | `symbol` | string | Trading pair |
 | `side` | string | `BUY` or `SELL` |
 | `positionSide` | string | `LONG`, `SHORT`, or `BOTH` |
@@ -66,7 +66,7 @@ Build and validate the nested object first, convert `stopPrice` and optional `pr
   "code": 0,
   "msg": "",
   "data": {
-    "orderId": 1809841379603398656,
+    "orderId": "1809841379603398656",
     "symbol": "BTC-USD",
     "positionSide": "LONG",
     "side": "BUY",
@@ -104,7 +104,7 @@ Cancel an order that is currently in a pending state.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `orderId` | int64 | Cancelled order ID |
+| `orderId` | string | Cancelled order ID (serialized as JSON string) |
 | `symbol` | string | Trading pair |
 | `side` | string | `BUY` or `SELL` |
 | `positionSide` | string | Position direction |
@@ -201,7 +201,7 @@ Rate limit: 5/s per UID.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `symbol` | string | No | There must be a hyphen/ "-" in the trading pair symbol. eg: BTC-USD,When not filled, query all pending orders. When fill|
+| `symbol` | string | No | Trading pair with hyphen (e.g. `BTC-USD`). Omit to query all pending orders across symbols |
 
 **Response `data`:**
 
@@ -315,7 +315,7 @@ Rate limit: 5/s per UID.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `symbol` | string | No | There must be a hyphen/ "-" in the trading pair symbol. eg: BTC-USD.If no symbol is specified, it will query the histori|
+| `symbol` | string | No | Trading pair with hyphen (e.g. `BTC-USD`). Omit to query historical orders across all symbols |
 | `orderId` | int64 | No | Only return subsequent orders, and return the latest order by default |
 | `startTime` | int64 | No | Start time in milliseconds |
 | `endTime` | int64 | No | End time in milliseconds |
@@ -531,7 +531,7 @@ Rate limit: 5/s per UID.
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `symbol` | string | Yes | Trading pair, e.g. `BTC-USD` |
-| `side` | string | Yes | For dual-position mode, the leverage rate of long or short positions. LONG represents long position, SHORT represents sh|
+| `side` | string | Yes | Position side for leverage setting: `LONG` or `SHORT` (dual-position mode) or `BOTH` (one-way mode) |
 | `leverage` | string | Yes | New leverage value (e.g., `10`, `20`) |
 | `recvWindow` | int64 | No | Request validity window in milliseconds |
 | `timestamp` | int64 | Yes | Request timestamp in milliseconds |
@@ -637,7 +637,9 @@ Rate limit: 5/s per UID.
 
 **Parameters:**
 
-No endpoint-specific parameters.
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `symbol` | string | No | Optional trading pair filter (e.g. `BTC-USD`) |
 
 **Response `data`:**
 

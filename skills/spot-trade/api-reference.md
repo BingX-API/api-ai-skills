@@ -25,11 +25,11 @@ Rate limit: 10/s per UID.
 | side | string | Yes | Side: `BUY` / `SELL` |
 | type | string | Yes | Order type: `MARKET` / `LIMIT` / `TAKE_STOP_LIMIT` / `TAKE_STOP_MARKET` / `TRIGGER_LIMIT` / `TRIGGER_MARKET` |
 | quantity | float64 | No | Original quantity, e.g., 0.1BTC |
-| quoteOrderQty | float64 | No | Quote order quantity, e.g., 100USDT,if quantity and quoteOrderQty are input at the same time, quantity will be used firs|
+| quoteOrderQty | float64 | No | Quote order quantity (e.g. `100` USDT). If both `quantity` and `quoteOrderQty` are provided, `quantity` takes precedence |
 | price | float64 | No | Price, e.g., 10000USDT |
-| stopPrice | string | Yes | Trigger price; required for `TAKE_STOP_LIMIT`, `TAKE_STOP_MARKET`, `TRIGGER_LIMIT`, `TRIGGER_MARKET` types |
+| stopPrice | string | Conditional | Trigger price; required for `TAKE_STOP_LIMIT`, `TAKE_STOP_MARKET`, `TRIGGER_LIMIT`, `TRIGGER_MARKET` types |
 | timeInForce | string | No | Time in force: `GTC` / `IOC` / `FOK` / `PostOnly`; required for `LIMIT`, default `GTC` |
-| newClientOrderId | string | No | Only letters, numbers and _,Customized order ID for users, with a limit of characters from 1 to 40. Different orders can|
+| newClientOrderId | string | No | Custom order ID (1–40 chars: letters, digits, `_`). Must be unique across active orders |
 
 **Response `data`:**
 
@@ -58,7 +58,7 @@ Rate limit: 2/s per UID.
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | data | array | Yes | Array of order objects |
-| sync | bool | No | sync=false (default false if not filled in): parallel ordering (but all orders need to have the same symbol/side/type), |
+| sync | bool | No | `false` (default): parallel placement (all orders must share the same symbol/side/type); `true`: sequential placement |
 
 Each order object fields: `symbol`, `side`, `type`, `quantity`, `quoteOrderQty`, `price`, `stopPrice`, `timeInForce`, `newClientOrderId`.
 
@@ -81,8 +81,8 @@ Rate limit: 5/s per UID.
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | symbol | string | Yes | Trading pair |
-| orderId | long | No | Order ID |
-| clientOrderID | string | No | Customized order ID for users, with a limit of characters from 1 to 40. Different orders cannot use the same clientOrder|
+| orderId | long | No | Order ID (provide either `orderId` or `clientOrderID`) |
+| clientOrderID | string | No | Custom order ID (1–40 chars). Provide either `orderId` or `clientOrderID` |
 | cancelRestrictions | string | No | Restrict cancellation by status: `NEW` / `PENDING` / `PARTIALLY_FILLED` |
 
 **Response `data`:**
@@ -100,6 +100,8 @@ Rate limit: 5/s per UID.
 | side | string | Side |
 | clientOrderID | string | Custom order ID |
 
+> **Compatibility Note:** When the target order does not exist (already filled or cancelled), the server may return error code `100400` in addition to `100404`; inspect `msg` and reconcile order state via the Query Single Order endpoint below.
+
 ---
 
 ### POST /openApi/spot/v1/trade/cancelOrders — Batch Cancel Orders
@@ -113,7 +115,7 @@ Rate limit: 2/s per UID.
 | symbol | string | Yes | Trading pair |
 | orderIds | string | Yes | Order Ids: for example:orderIds=id1,id2,id3 |
 | clientOrderIDs | string | No | Custom order IDs, for example: clientOrderIDs=id1,id2,id3 |
-| process | int | No | 0 or 1, default 0,if process=1,will handle valid orderIds partially, and return invalid orderIds in fails list, if proce|
+| process | int | No | `0` (default) or `1`. When `process=1`, valid `orderIds` are cancelled partially and invalid ones are returned in `fails` |
 
 **Response `data`:**
 
@@ -178,10 +180,10 @@ Rate limit: 2/s per UID.
 | quantity | float64 | No | New order quantity |
 | quoteOrderQty | float64 | No | New order amount (MARKET BUY) |
 | price | float64 | No | New order price |
-| stopPrice | string | Yes | Trigger price used for TAKE_STOP_LIMIT, TAKE_STOP_MARKET, TRIGGER_LIMIT, TRIGGER_MARKET order types. |
-| newClientOrderId | string | No | Custom order ID consisting of letters, numbers, and _. Character length should be between 1-40. Different orders cannot |
-| cancelClientOrderID | string | No | The user-defined ID of the order to be canceled, character length limit: 1-40, different orders cannot use the same clie|
-| cancelReplaceMode | string | Yes | STOP_ON_FAILURE: If the cancel order fails, it will not continue to place a new order. ALLOW_FAILURE: Regardless of whet|
+| stopPrice | string | Conditional | Trigger price; required for `TAKE_STOP_LIMIT`, `TAKE_STOP_MARKET`, `TRIGGER_LIMIT`, `TRIGGER_MARKET` order types |
+| newClientOrderId | string | No | Custom order ID for the new order (1–40 chars: letters, digits, `_`) |
+| cancelClientOrderID | string | No | User-defined client order ID of the order to cancel (1–40 chars) |
+| cancelReplaceMode | string | Yes | `STOP_ON_FAILURE` (abort new order if cancel fails) or `ALLOW_FAILURE` (place new order even if cancel fails) |
 
 **Response `data`:**
 
@@ -205,8 +207,8 @@ Rate limit: 10/s per UID.
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | symbol | string | Yes | Trading pair |
-| orderId | long | No | Order ID |
-| clientOrderID | string | No | Customized order ID for users, with a limit of characters from 1 to 40. Different orders cannot use the same clientOrder|
+| orderId | long | No | Order ID (provide either `orderId` or `clientOrderID`) |
+| clientOrderID | string | No | Custom order ID (1–40 chars). Provide either `orderId` or `clientOrderID` |
 
 **Response `data`:**
 
@@ -485,9 +487,6 @@ Spot-specific error codes:
 | `100440` | Order price deviates too much from market price, triggering price protection. Adjust the price. |
 | `100441` | Account is abnormal or advanced identity verification is required. Complete KYC or contact support. |
 | `100490` | Spot trading pair is offline. Check status via /openApi/spot/v1/common/symbols. |
-
-Rate limit: 1/s per IP.
-
 | `101402` | This account does not support trading of this pair. Verify account permissions and pair status. |
 
 For the complete error code list, see [Error Code Reference](../references/error-codes.md).

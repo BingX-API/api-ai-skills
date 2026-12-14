@@ -43,21 +43,23 @@ Returns a paginated list of users invited by the current agent, with KYC, deposi
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `uid` | string | Invited user UID |
+| `uid` | int64 | Invited user UID |
 | `ownInviteCode` | string | Invitation code belonging to the invited user |
-| `inviterSid` | long | Superior (parent agent) UID |
-| `InvitationCode` | string | Invitation code used by the superior |
-| `registerTime` | long | Registration timestamp in milliseconds |
-| `directInvitation` | bool | `true` = direct invitation; `false` = indirect invitation |
-| `kycResult` | string | `"true"` = KYC completed; `"false"` = KYC not completed |
-| `deposit` | bool | `true` = has deposited; `false` = has not deposited |
+| `inviterSid` | int64 | Superior (parent agent) UID |
+| `inviteCode` | string | Invitation code used by the superior |
+| `registerDateTime` | int64 | Registration timestamp in milliseconds |
+| `directInvitation` | boolean | `true` = direct invitation; `false` = indirect invitation |
+| `kycResult` | boolean | `true` = KYC completed; `false` = KYC not completed |
+| `deposit` | boolean | `true` = has deposited; `false` = has not deposited |
 | `balanceVolume` | string | Net assets in USDT |
-| `trade` | bool | `true` = has traded (excludes trial/bonus fund trades); `false` = has not traded |
+| `trade` | boolean | `true` = has traded (excludes trial/bonus fund trades); `false` = has not traded |
 | `userLevel` | int | Customer level |
 | `commissionRatio` | int | Commission percentage (unit: %) |
 | `currentBenefit` | int | Welfare method: `0` = none, `1` = fee cashback, `2` = perpetual fee discount |
 | `benefitRatio` | int | Transaction fee reduction percentage (unit: %) |
-| `benefitExpiration` | long | Welfare expiration timestamp in milliseconds |
+| `benefitExpiration` | int64 | Welfare expiration timestamp in milliseconds |
+
+> **Empty Result Contract:** When no records match, `data` may be returned as `null` instead of `{ "list": [], "total": 0 }`. Handle `data == null` defensively.
 
 ---
 
@@ -75,13 +77,13 @@ Returns daily commission data per invited user broken down by business line (spo
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `startTime` | date | Yes | Start date in days format (e.g. `"20240101"`). Maximum query window is 30 days. Sliding range of last 365 days |
-| `endTime` | date | Yes | End date in days format (e.g. `"20240131"`). Maximum query window is 30 days |
+| `startTime` | int64 | Yes | Start timestamp in **milliseconds** (`Long`). Maximum query window is 30 days. Sliding range of last 365 days |
+| `endTime` | int64 | Yes | End timestamp in **milliseconds** (`Long`). Maximum query window is 30 days |
 | `pageIndex` | int | Yes | Page number, must be greater than 0 |
 | `pageSize` | int | Yes | Page size, must be greater than 0 and maximum 100 |
-| `uid` | long | No | Inquire about the daily commission of the user who invited the invitation by their UID. |
-| `invitationCode` | string | No | Invitation code: Check the daily commissions of users associated with that invitation code. |
-| `businessType` | string | No | perpetualFutures: Perpetual contracts; standardFutures: Standard contracts; spot: Spot trading; copyTradePro: External c|
+| `uid` | int64 | No | Query daily commission of a specific invited user by UID |
+| `invitationCode` | string | No | Filter daily commissions of users associated with that invitation code |
+| `businessType` | string | No | Business line filter: `perpetualFutures`, `standardFutures`, `spot`, `copyTradePro` (external copy trading), `mt5` |
 
 **Response `data`:**
 
@@ -132,14 +134,14 @@ Looks up invitation relationship and account status for a specific user UID. Ret
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `uid` | long | Queried user UID |
-| `existInviter` | string | `"true"` = has an inviter; `"false"` = no inviter |
-| `inviteResult` | bool | `true` = invitation relationship exists; `false` = no invitation relationship |
-| `directInvitation` | bool | `true` = direct invitation; `false` = indirect invitation |
-| `inviterSid` | long | Superior (parent) UID |
-| `registerDateTime` | long | Registration timestamp in milliseconds |
-| `deposit` | bool | `true` = has deposited; `false` = has not deposited |
-| `kycResult` | string | `"true"` = KYC completed; `"false"` = KYC not completed |
+| `uid` | int64 | Queried user UID |
+| `existInviter` | boolean | `true` = has an inviter; `false` = no inviter |
+| `inviteResult` | boolean | `true` = invitation relationship exists; `false` = no invitation relationship |
+| `directInvitation` | boolean | `true` = direct invitation; `false` = indirect invitation |
+| `inviterSid` | int64 | Superior (parent) UID |
+| `registerDateTime` | int64 | Registration timestamp in milliseconds |
+| `deposit` | boolean | `true` = has deposited; `false` = has not deposited |
+| `kycResult` | boolean | `true` = KYC completed; `false` = KYC not completed |
 | `balanceVolume` | string | Net assets in USDT |
 | `trade` | bool | `true` = has traded (excludes trial/bonus fund trades); `false` = has not traded |
 | `userLevel` | int | Customer level |
@@ -166,11 +168,11 @@ Returns API trading commission data for users who are not under an invitation re
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `commissionBizType` | int | Yes | Commission business type: `81` = perpetual contract API commission; `82` = spot trading API commission |
-| `startTime` | date | Yes | Start date in days format (e.g. `"20240101"`). Only supports data after 2023-12-01 |
-| `endTime` | date | Yes | End date in days format (e.g. `"20240131"`). Only supports data after 2023-12-01 |
+| `startTime` | int64 | Yes | Start timestamp in **milliseconds** (`Long`). Only supports data after 2023-12-01 |
+| `endTime` | int64 | Yes | End timestamp in **milliseconds** (`Long`). Only supports data after 2023-12-01 |
 | `pageIndex` | int | Yes | Page number, must be greater than 0 |
 | `pageSize` | int | Yes | Page size, must be greater than 0 and maximum 100 |
-| `uid` | long | No | UID of the trading user (non-invitation relationship) |
+| `uid` | int64 | No | UID of the trading user (non-invitation relationship) |
 
 **Response `data`:**
 
@@ -205,11 +207,11 @@ Returns partner (sub-agent/broker) data including new referrals, first-time trad
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `startTime` | long | Yes | Start timestamp in **days**. Only last 3 months supported |
-| `endTime` | long | Yes | End timestamp in **days**. Only last 3 months supported |
+| `startTime` | int64 | Yes | Start timestamp in **milliseconds** (`Long`). Only last 3 months supported |
+| `endTime` | int64 | Yes | End timestamp in **milliseconds** (`Long`). Only last 3 months supported |
 | `pageIndex` | int | Yes | Page number, must be greater than 0 |
-| `pageSize` | int | Yes | the maximum value is 200 |
-| `uid` | long | No | Filter by a specific partner UID |
+| `pageSize` | int | Yes | Page size, maximum value is 200 |
+| `uid` | int64 | No | Filter by a specific partner UID |
 
 **Response `data`:**
 
@@ -222,19 +224,19 @@ Returns partner (sub-agent/broker) data including new referrals, first-time trad
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `uid` | long | Partner UID |
+| `uid` | int64 | Partner UID |
 | `email` | string | Partner email (encrypted/masked) |
-| `Phone` | string | Partner phone number (encrypted/masked) |
+| `phone` | string | Partner phone number (encrypted/masked) |
 | `referralType` | int | Invitation type: `1` = direct invitation; `2` = indirect invitation |
 | `remarks` | string | Remarks/notes |
-| `referrerUid` | long | Superior (parent) UID |
+| `referrerUid` | int64 | Superior (parent) UID |
 | `language` | string | Language preference |
-| `newReferees` | string | Number of new invitees during the query period |
-| `firstTrade` | string | Number of users who made their first trade during the query period |
+| `newReferees` | int64 | Number of new invitees during the query period |
+| `firstTrade` | int64 | Number of users who made their first trade during the query period |
 | `branchDeposits` | string | Total channel deposit amount during the query period |
-| `branchTrading` | string | Number of channel transactions during the query period |
+| `branchTrading` | int64 | Number of channel transactions during the query period |
 | `branchTradingVol` | string | Total channel trading volume during the query period |
-| `level` | string | Partner level |
+| `level` | int | Partner level |
 | `commissionRatio` | string | Rebate/commission ratio |
 
 ---
@@ -255,8 +257,8 @@ Query deposit details for users invited by the agent.
 |-----------|------|----------|-------------|
 | `uid` | long | Yes | Inviting user UID (must be the parent user UID) |
 | `bizType` | int | Yes | Business type: `1` = Deposit |
-| `startTime` | int64 | Yes | Start timestamp (days); only supports last 90 days |
-| `endTime` | int64 | Yes | End timestamp (days); only supports last 90 days |
+| `startTime` | int64 | Yes | Start timestamp in **milliseconds** (`Long`); only supports last 90 days |
+| `endTime` | int64 | Yes | End timestamp in **milliseconds** (`Long`); only supports last 90 days |
 | `pageIndex` | int64 | Yes | Page number, must be > 0 |
 | `pageSize` | int64 | Yes | Page size, must be > 0, max 100 |
 
@@ -299,8 +301,8 @@ Query commission data grouped by invitation/referral code.
 |-----------|------|----------|-------------|
 | `referralCode` | string | No | Invitation code; omit to query all |
 | `directInvitation` | string | Yes | `true` = direct invitation; `false` = indirect invitation |
-| `startTime` | Long | No | Start time; supports last year; max query window 92 days; defaults to last 7 days if omitted |
-| `endTime` | Long | No | End time only supports querying data for the most recent year. If neither startTime nor endTime is filled in, the defaul|
+| `startTime` | int64 | No | Start timestamp in **milliseconds** (`Long`); supports last year; max query window 92 days; defaults to last 7 days if omitted |
+| `endTime` | int64 | No | End timestamp in **milliseconds** (`Long`); supports last year. If neither `startTime` nor `endTime` is provided, defaults to the last 7 days |
 | `pageIndex` | int64 | No | Page number, default 1 |
 | `pageSize` | int64 | No | Page size, default 100, max 200 |
 
@@ -388,8 +390,7 @@ For the complete error code list, see [Error Code Reference](../references/error
 ## Notes
 
 - All authenticated endpoints require `X-BX-APIKEY` header and HMAC SHA256 `signature` parameter.
-- `startTime`/`endTime` units differ by endpoint:
-  - **Milliseconds**: `inviteAccountList`
-  - **Days (date int/string)**: `commissionDataList`, `third/commissionDataList`, `partnerData`
+- `startTime` and `endTime` are Unix timestamps in **milliseconds** (`Long`) across all Agent endpoints (`inviteAccountList`, `commissionDataList`, `third/commissionDataList`, `partnerData`, `depositDetailList`, and `referralCode`).
+- **Empty Result Contract:** `inviteAccountList`, `commissionDataList`, `third/commissionDataList`, and `depositDetailList` may return `data: null` when no records match; clients should check for `data == null` before accessing `data.list`.
 - Pagination uses `pageIndex` (1-based) and `pageSize` for all endpoints.
 - For `inviteAccountList` with >10,000 total records, use the `lastUid` cursor: pass the last UID from the current page in each subsequent request.

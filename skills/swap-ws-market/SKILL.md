@@ -17,9 +17,9 @@ Real-time market data streams for BingX USDT-M perpetual futures via WebSocket. 
 | Trade | `{symbol}@trade` | Latest trade detail | Real-time |
 | K-Line | `{symbol}@kline_{interval}` | OHLCV candlestick | On update |
 | 24h Ticker | `{symbol}@ticker` | 24-hour price change statistics | Every 1s |
-| Last Price | `{symbol}@lastPrice` | Latest trade price | Real-time |
-| Mark Price | `{symbol}@markPrice` | Latest mark price | Real-time |
-| Book Ticker | `{symbol}@bookTicker` | Best bid/ask price & qty | Every 200ms |
+| Last Price | `{symbol}@lastPrice` | Latest trade price | Every 300ms |
+| Mark Price | `{symbol}@markPrice` | Latest mark price | Every 1s |
+| Book Ticker | `{symbol}@bookTicker` | Best bid/ask price & qty | Every 300ms |
 | Incremental Depth | `{symbol}@incrDepth` | Incremental depth updates | BTC/ETH: 200ms, others: 800ms |
 
 ---

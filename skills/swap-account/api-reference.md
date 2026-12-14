@@ -247,7 +247,7 @@ Exports fund flow records as an **Excel file** (binary response, not JSON).
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
 | `symbol` | string | No | Trading pair, e.g. `BTC-USDT` |
-| `incomeType` | string | No | Fund flow type, optional values:REALIZED_PNL FUNDING_FEE TRADING_FEE INSURANCE_CLEAR TRIAL_FUND ADL SYSTEM_DEDUCTION |
+| `incomeType` | string | No | Fund flow type: `TRANSFER`, `REALIZED_PNL`, `FUNDING_FEE`, `TRADING_FEE`, `INSURANCE_CLEAR`, `TRIAL_FUND`, `ADL`, `SYSTEM_DEDUCTION`, `GTD_PRICE` |
 | `startTime` | int64 | No | Start time in milliseconds |
 | `endTime` | int64 | No | End time in milliseconds |
 | `limit` | int | No | Number of results. Default `100`, max `1000` |
@@ -301,9 +301,6 @@ Futures-specific error codes:
 | `109400` | Invalid request parameters — symbol format, missing fields, value range, timestamp, or position mode mismatch. |
 | `109421` | The specified order does not exist — may have been filled, cancelled, or order ID is incorrect. |
 | `109425` | The trading pair does not exist or is not supported. Call /openApi/swap/v2/quote/contracts to verify. |
-
-Rate limit: 1/s per IP.
-
 | `109500` | Internal server error. If it persists, retry later or contact support. |
 | `110206` | TP/SL orders reached the maximum limit. Cancel some existing TP/SL orders first. |
 | `110400` | The submitted order parameters do not meet the requirements. Verify price, quantity, etc. |

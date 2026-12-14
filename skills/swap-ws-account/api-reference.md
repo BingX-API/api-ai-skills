@@ -8,6 +8,7 @@
 - Server sends `Ping`; client must reply `Pong` to keep connection alive
 - **No channel subscription needed** — all events are pushed automatically after connecting with listenKey
 - Listen Key valid for 1 hour; extend every 30 minutes via PUT REST API
+- Maximum **240** concurrent WebSocket connections per IP
 
 ---
 
@@ -110,20 +111,22 @@ N/A — Auto-pushed after connecting with listenKey. No explicit subscription ne
 - `WITHDRAW` — Withdrawal
 - `ORDER` — Order fill
 - `FUNDING_FEE` — Funding fee
+- `UNKNOWN` — Fallback when the backend event type has no explicit mapping
 
 ### FUNDING_FEE Special Rules
 
-- **Isolated position**: Only pushes affected asset balance (B) and the specific position (P) where funding fee occurred
-- **Cross position**: Only pushes affected asset balance (B), no position info (P)
+- **Isolated position**: Pushes affected asset balance (`B`) and the affected position (`P`, with `pa` in coin units)
+- **Cross position**: Pushes affected asset balance (`B`) and also pushes position info (`P`, with `pa` in coin units)
 
 ### Response Fields
+
+> **Note:** `ACCOUNT_UPDATE` does **not** include a top-level `T` field (only `E` event time). Margin type `a.P[].mt` is strictly `"cross"` or `"isolated"` (never `"crossed"`).
 
 | Field | Type | Description |
 |-------|------|-------------|
 | e | string | `ACCOUNT_UPDATE` |
 | E | number | Event time (ms) |
-| T | number | Push timestamp (ms) |
-| a.m | string | Trigger reason |
+| a.m | string | Trigger reason (`DEPOSIT`, `WITHDRAW`, `ORDER`, `FUNDING_FEE`, or fallback `UNKNOWN`) |
 | a.B | array | Balance updates |
 | a.B[].a | string | Asset name (e.g., `USDT`) |
 | a.B[].wb | string | Wallet balance |
@@ -131,10 +134,10 @@ N/A — Auto-pushed after connecting with listenKey. No explicit subscription ne
 | a.B[].bc | string | Balance change |
 | a.P | array | Position updates |
 | a.P[].s | string | Symbol |
-| a.P[].pa | string | Position amount |
+| a.P[].pa | string | Position amount (in base coin units) |
 | a.P[].ep | string | Entry price |
 | a.P[].up | string | Unrealized PnL |
-| a.P[].mt | string | Margin type (`cross`/`isolated`) |
+| a.P[].mt | string | Margin type (`cross` or `isolated`; never `crossed`) |
 | a.P[].ps | string | Position side (`LONG`/`SHORT`/`BOTH`) |
 
 ---
@@ -177,16 +180,18 @@ N/A — Auto-pushed after connecting with listenKey. No explicit subscription ne
 ### Order Status
 
 - `NEW` — Active
+- `PENDING` — Pending
 - `PARTIALLY_FILLED` — Partially filled
 - `FILLED` — Fully filled
 - `CANCELED` — Canceled
 - `EXPIRED` — Expired
+- `FAILED` — Failed
 
 ### Response Fields
 
 | Field | Type | Description |
 |-------|------|-------------|
-| e | string | `TRADE_UPDATE` |
+| e | string | `TRADE_UPDATE` (also `ORDER_TRADE_UPDATE`) |
 | E | number | Event time (ms) |
 | T | number | Order update time (ms) |
 | o.s | string | Symbol |
@@ -196,15 +201,17 @@ N/A — Auto-pushed after connecting with listenKey. No explicit subscription ne
 | o.q | string | Original quantity |
 | o.p | string | Order price |
 | o.ap | string | Average fill price |
-| o.x | string | Execution type |
-| o.X | string | Order status |
+| o.x | string | Execution type (`NEW`, `TRADE`, `CANCELED`, `EXPIRED`, `CALCULATED`) |
+| o.X | string | Order status (`NEW`, `PENDING`, `PARTIALLY_FILLED`, `FILLED`, `CANCELED`, `EXPIRED`, `FAILED`) |
 | o.i | number | Order ID |
+| o.td | int64 | Trade / fill ID |
+| o.sg | string | Guaranteed stop-loss flag (e.g., `"true"` / `"false"`) |
 | o.li | string (optional) | Parent order ID for a take-profit or stop-loss order; returned only when a related parent order exists. Preserve as a string |
 | o.l | string | Last filled quantity |
 | o.z | string | Cumulative filled quantity |
 | o.L | string | Last fill price |
 | o.n | string | Commission |
-| o.N | string | Commission asset |
+| o.N | string | Commission asset (hardcoded `"USDT"` by backend) |
 | o.T | number | Order trade time (ms) |
 | o.ps | string | Position side |
 | o.rp | string | Realized profit |
@@ -233,7 +240,7 @@ The link is `o.li`, not a top-level field. Messages without a related parent omi
 
 ## Account Config Update (ACCOUNT_CONFIG_UPDATE)
 
-Pushed when leverage or margin mode changes. Full data pushed once on connection, then every 5 seconds.
+Pushed once as an initial `SNAPSHOT` on connection, and thereafter only when leverage or margin mode changes (NOT pushed periodically every 5 seconds).
 
 ### Subscription
 
@@ -243,12 +250,24 @@ N/A — Auto-pushed after connecting with listenKey. No explicit subscription ne
 
 | Field | Type | Description |
 |-------|------|-------------|
-| e | string | `ACCOUNT_CONFIG_UPDATE` |
+| e | string | `ACCOUNT_CONFIG_UPDATE` (initial connect push uses `SNAPSHOT`) |
 | E | number | Event time (ms) |
 | ac.s | string | Symbol |
 | ac.l | number | Long position leverage |
 | ac.S | number | Short position leverage |
-| ac.mt | string | Margin type (`cross`/`isolated`) |
+| ac.mt | string | Margin type (`cross`, `isolated`, or `separate_isolated`) |
+
+---
+
+## Account / Trading Restriction Notice (ForBiddenMsg)
+
+Pushed when the account or API session encounters a trading restriction or risk-control ban.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| e | string | `ForBiddenMsg` |
+| E | number | Event time (ms) |
+| msg | string | Restriction reason / notice message |
 
 ---
 

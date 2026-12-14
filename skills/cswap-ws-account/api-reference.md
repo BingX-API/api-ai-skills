@@ -9,6 +9,7 @@
 - **No channel subscription needed** — all events are pushed automatically after connecting with listenKey
 - Listen Key valid for 1 hour; extend every 30 minutes via PUT REST API
 - **Symbol format:** `BTC-USD` (not `BTC-USDT`)
+- Maximum **240** concurrent WebSocket connections per IP
 
 ---
 
@@ -109,11 +110,12 @@ N/A — Auto-pushed after connecting with listenKey. No explicit subscription ne
 - `WITHDRAW` — Withdrawal
 - `ORDER` — Order fill
 - `FUNDING_FEE` — Funding fee
+- `UNKNOWN` — Fallback when the backend event type has no explicit mapping
 
 ### FUNDING_FEE Special Rules
 
-- **Isolated position**: Only pushes affected asset balance (B) and the specific position (P) where funding fee occurred
-- **Cross position**: Only pushes affected asset balance (B), no position info (P)
+- **Isolated position**: Pushes affected asset balance (`B`) and the specific position (`P`) where funding fee occurred
+- **Cross position**: Pushes affected asset balance (`B`) and affected position info (`P`) when position state updates
 
 ### Response Fields
 
@@ -159,21 +161,23 @@ N/A — Auto-pushed after connecting with listenKey. No explicit subscription ne
 - `TAKE_PROFIT` — Take profit order
 - `LIQUIDATION` — Liquidation order
 
-### Execution Types
+### Execution Types (`o.x`)
 
-- `NEW` — New order
 - `TRADE` — Trade/fill
-- `CANCELED` — Canceled
-- `EXPIRED` — Expired
 - `CALCULATED` — ADL or liquidation
 
-### Order Status
+### Order Status (`o.X`)
 
 - `NEW` — Active
+- `PENDING` — Pending
 - `PARTIALLY_FILLED` — Partially filled
 - `FILLED` — Fully filled
 - `CANCELED` — Canceled
-- `EXPIRED` — Expired
+- `FAILED` — Failed
+- `TRIGGERED` — Triggered
+- `UNKNOWN` — Unknown / fallback status
+
+> **Note:** Coin-M `ORDER_TRADE_UPDATE` does not emit `EXPIRED` in `o.X`; execution type `o.x` emits only `TRADE` or `CALCULATED`.
 
 ### Response Fields
 
@@ -219,7 +223,7 @@ N/A — Auto-pushed after connecting with listenKey. No explicit subscription ne
 | ac.s | string | Symbol |
 | ac.l | number | Long position leverage |
 | ac.S | number | Short position leverage |
-| ac.mt | string | Margin type (`cross`/`isolated`) |
+| ac.mt | string | Margin type (strictly lowercase: `cross` or `isolated`) |
 
 ---
 

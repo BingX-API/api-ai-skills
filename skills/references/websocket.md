@@ -12,6 +12,8 @@
 | 现货 | `wss://open-api-ws.bingx.com/market` | `wss://open-api-ws.bingx.com/market?listenKey=<key>` |
 | 币本位永续合约 | `wss://open-api-cswap-ws.bingx.com/market` | `wss://open-api-cswap-ws.bingx.com/market?listenKey=<key>` |
 
+> **连接数限制**：单 IP 最大允许建立 **240** 个 WebSocket 连接。
+
 ---
 
 ## GZIP 解压
@@ -83,8 +85,8 @@ ws.onmessage = (event) => {
 ### dataType 格式示例
 
 - `BTC-USDT@trade` -- 逐笔成交
-- `BTC-USDT@kline_1m` -- 1 分钟 K 线
-- `BTC-USDT@depth20@500ms` -- 20 档深度，500ms 推送
+- `BTC-USDT@kline_1m` -- 1 分钟 K 线（现货使用 `1min`/`60min`/`1day` 等格式，见各产品 `api-reference.md`）
+- `BTC-USDT@depth20@500ms` -- 20 档深度，500ms 推送（现货不带 `@interval` 后缀，如 `BTC-USDT@depth20`）
 - `BTC-USDT@ticker` -- 24h 行情
 - `BTC-USDT@lastPrice` -- 最新成交价
 - `BTC-USDT@markPrice` -- 标记价格

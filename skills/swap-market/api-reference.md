@@ -41,7 +41,7 @@ Returns specifications for all available perpetual swap contracts.
 | `maxShortLeverage` | integer | Maximum leverage for short positions, e.g. `125` |
 | `currency` | string | Settlement currency, e.g. `USDT` |
 | `asset` | string | Base asset, e.g. `BTC` |
-| `status` | integer | `1` = active, `0` = inactive |
+| `status` | integer | `1` = active, `0` = offline (for TradFi / non-crypto contracts, also check `tradingSchedule.marketStatus` for `pause` / `close` states) |
 | `apiStateOpen` | string | API open position status: `"true"` or `"false"` |
 | `apiStateClose` | string | API close position status: `"true"` or `"false"` |
 | `brokerState` | string | Broker status: `"true"` or `"false"` |
@@ -179,7 +179,7 @@ Returns historical settled funding-rate records. It does not provide an estimate
 
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
-| `symbol` | string | No | Trading pair, e.g. `BTC-USDT` |
+| `symbol` | string | Yes | Trading pair, e.g. `BTC-USDT` (required by backend) |
 | `startTime` | int64 | No | Start time in milliseconds |
 | `endTime` | int64 | No | End time in milliseconds |
 | `limit` | int32 | No | default: 100 maximum: 1000 |
@@ -237,7 +237,7 @@ Read these six named fields, not positional array indices. This endpoint does no
 
 Rate limit: 1/s per IP.
 
-Returns the total open interest for a contract.
+Returns the total open interest for a single contract. For querying open interest across all contracts in a single batch call, prefer the V3 open interest endpoint (`/openApi/swap/v3/quote/openInterest`).
 
 **Parameters:**
 
@@ -331,7 +331,7 @@ Query historical transaction records for a trading pair.
 
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
-| `symbol` | string | No | Trading pair, e.g. BTC-USDT |
+| `symbol` | string | Yes | Trading pair, e.g. `BTC-USDT` (required by backend) |
 | `timestamp` | int64 | Yes | Current Unix time in milliseconds; no signature required |
 | `recvWindow` | int64 | No | Request validity window in milliseconds |
 | `fromId` | int64 | No | Starting trade ID. Default returns most recent records |

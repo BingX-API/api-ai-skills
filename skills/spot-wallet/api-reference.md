@@ -29,7 +29,7 @@ Rate limit: 10 requests/s per UID. API Key permission: **Read**.
 | `endTime` | long | No | End Time 1658748648396 |
 | `offset` | int | No | Pagination offset, default `0` |
 | `limit` | int | No | Page size, default `1000`, max `1000` |
-| `txId` | long | No | Blockchain transaction ID to filter by |
+| `txId` | string | No | Blockchain transaction ID to filter by |
 
 > **Note:** This endpoint returns a bare JSON array directly, NOT wrapped in the standard `{ code, msg, data }` envelope.
 
@@ -64,7 +64,7 @@ Rate limit: 10 requests/s per UID. API Key permission: **Read**.
 |-----------|------|----------|-------------|
 | `id` | string | No | Unique withdrawal record ID |
 | `coin` | string | No | Coin name (e.g., `USDT`) |
-| `withdrawOrderId` | string | No | Custom ID, if there is none, this field will not be returned,When both the platform ID and withdraw order ID are passed |
+| `withdrawOrderId` | string | No | Custom withdrawal ID (omitted from response if not set). When both platform `id` and `withdrawOrderId` are passed, platform `id` takes precedence |
 | `status` | int | No | Withdrawal status filter: `4`=Under review, `5`=Failed, `6`=Completed |
 | `startTime` | long | No | Starting time1658748648396 |
 | `endTime` | long | No | End Time 1658748648396 |
@@ -107,8 +107,7 @@ Returns supported networks, fees, deposit/withdrawal limits, and enable status f
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `coin` | string | No | Coin identification |
-| `displayName` | string | No | The platform displays the currency pair name for display only. Unlike coins, coins need to be used for withdrawal and re|
+| `coin` | string | No | Coin identification (note: `displayName` is not a valid request parameter) |
 
 **Response `data`** (array of coin configs):
 
@@ -157,9 +156,9 @@ Rate limit: 2 requests/s per UID. API Key permission: **Withdraw**.
 | `amount` | float64 | Yes | Withdrawal amount |
 | `walletType` | int64 | Yes | Source account: `1`=Fund account, `2`=Standard contract, `3`=Perpetual futures |
 | `withdrawOrderId` | string | No | Customer-defined withdrawal ID, a combination of numbers and letters, with a length of less than 100 characters |
-| `vaspEntityId` | string | No | Payment platform information, only KYC=KOR (Korean individual users) must pass this field. List values Bithumb, Coinone,|
-| `recipientLastName` | string | No | The recipient's surname is in English, and only KYC=KOR (Korean individual users) must pass this field. No need to fill |
-| `recipientFirstName` | string | No | The recipient's name in English, only KYC=KOR (Korean individual users) must pass this field. No need to fill in when va|
+| `vaspEntityId` | string | No | Travel Rule VASP identifier; required only for KYC=KOR (Korean individual users), e.g. `Bithumb`, `Coinone`, `Korbit`, `Upbit`, etc. |
+| `recipientLastName` | string | No | Recipient's English surname; required only for KYC=KOR (Korean individual users) when transferring to a VASP |
+| `recipientFirstName` | string | No | Recipient's English given name; required only for KYC=KOR (Korean individual users) when transferring to a VASP |
 | `dateOfbirth` | string | No | The payee's date of birth (example 1999-09-09) must be passed as this field only for KYC=KOR (Korean individual users). |
 
 **Response `data`:**
@@ -221,9 +220,11 @@ No additional parameters required beyond common parameters.
 
 **Response `data`** (array of risk-control deposit records):
 
+> **Field Spelling Note:** The backend JSON payload literally returns **`insetTime`** (without the `r`, NOT `insertTime`). Parse `insetTime` defensively.
+
 | Field | Type | Description |
 |-------|------|-------------|
-| `insertTime` | long | Record creation timestamp (milliseconds) |
+| `insetTime` | long | Record creation timestamp in milliseconds (literal wire field name is `insetTime`) |
 | `amount` | string | Deposit amount held under review |
 | `coin` | string | Coin name |
 | `network` | string | Network of the deposit |

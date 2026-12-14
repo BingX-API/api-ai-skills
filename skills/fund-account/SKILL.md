@@ -65,6 +65,7 @@ Authenticated endpoints for BingX fund account management. All endpoints require
 - `PFUTURES_SFUTURES` — Perpetual Futures → Standard Contract
 
 **AccountType** (`accountType` for asset overview):
+> **Important:** The backend `ApiAccountTypeEnum` literally uses **`sopt`** and **`eran`** (exact spellings). Passing `"spot"` or `"earn"` causes an error.
 - `sopt` — Spot / Fund account
 - `stdFutures` — Standard futures account
 - `coinMPerp` — Coin-margined perpetual account
@@ -212,18 +213,20 @@ const overview = await fetchSigned("prod-live", API_KEY, SECRET, "GET",
 
 ```typescript
 const result = await fetchSigned("prod-live", API_KEY, SECRET, "POST",
-  "/openApi/api/v3/asset/transfer", {
-    type: "FUND_PFUTURES",
+  "/openApi/api/asset/v1/transfer", {
+    fromAccount: "fund",
+    toAccount: "USDTMPerp",
     asset: "USDT",
     amount: 100,
   }
 );
-// result.tranId — transaction ID
+// result.tranId / result.transferId — check result.transferErrorMsg as downstream failures may still return code=0
 ```
 
 **Query asset transfer records:**
 
 ```typescript
+// Note: GET /openApi/api/v3/asset/transfer returns a bare { total, rows } object (NOT wrapped in { code, msg, data }).
 const records = await fetchSigned("prod-live", API_KEY, SECRET, "GET",
   "/openApi/api/v3/asset/transfer", {
     type: "FUND_PFUTURES",

@@ -8,6 +8,7 @@
 - Server sends ping messages; client must reply `Pong` to keep connection alive
 - **Explicit channel subscription required** — send subscribe messages for each event type
 - Listen Key valid for 1 hour; extend every 30 minutes via PUT REST API
+- Maximum **240** concurrent WebSocket connections per IP
 
 ---
 
@@ -94,24 +95,30 @@ Pushed when a spot order is created, partially filled, fully filled, or canceled
 
 ### Response Fields
 
+> **Wire Types & Optional Fields:** Numeric fields `i`, `q`, `p`, `l`, `z`, `L`, `n`, `Z`, `Y`, `Q` are serialized as JSON numbers on the wire (use `json-bigint` to preserve large `i` precision). Client order ID `C` is omitted when empty.
+
 | Field | Type | Description |
 |-------|------|-------------|
 | dataType | string | `spot.executionReport` |
-| data.e | string | Event type |
+| data.e | string | Event type (`executionReport`) |
 | data.E | number | Event time (ms) |
 | data.s | string | Symbol |
 | data.S | string | Side (`BUY`/`SELL`) |
 | data.o | string | Order type (`LIMIT`/`MARKET`) |
-| data.q | string | Original quantity |
-| data.p | string | Order price |
+| data.q | number | Original quantity |
+| data.p | number | Order price |
 | data.x | string | Execution type (`NEW`/`TRADE`/`CANCELED`/`EXPIRED`) |
 | data.X | string | Order status (`NEW`/`PARTIALLY_FILLED`/`FILLED`/`CANCELED`/`EXPIRED`) |
 | data.i | number | Order ID |
-| data.l | string | Last filled quantity |
-| data.z | string | Cumulative filled quantity |
-| data.L | string | Last fill price |
-| data.n | string | Commission |
+| data.C | string | Client order ID (omitted when empty) |
+| data.l | number | Last filled quantity |
+| data.z | number | Cumulative filled quantity |
+| data.L | number | Last fill price |
+| data.n | number | Commission |
 | data.N | string | Commission asset |
+| data.Z | number | Cumulative quote asset transacted quantity |
+| data.Y | number | Last quote asset transacted quantity |
+| data.Q | number | Quote order quantity |
 | data.T | number | Trade time (ms) |
 
 ---
@@ -156,17 +163,28 @@ Pushed when account balance changes.
 
 ### Response Fields
 
+> **Important Semantics & Initial Snapshot Format:**
+> - Immediately upon subscribing to `ACCOUNT_UPDATE`, the server pushes an initial snapshot with `a.m = "INIT"` as a **bare JSON payload** (no outer `{ code, dataType, data }` wrapper).
+> - Both `wb` and `cw` represent **available balance** (excluding locked balance `lk`).
+
 | Field | Type | Description |
 |-------|------|-------------|
 | e | string | Event type: `ACCOUNT_UPDATE` |
 | E | number | Event time (ms) |
 | T | number | Matching time (ms) |
-| a.m | string | Trigger reason |
+| a.m | string | Trigger reason (includes `INIT` on initial subscription snapshot) |
 | a.B | array | Balance updates |
 | a.B[].a | string | Asset name (e.g., `USDT`, `BTC`) |
-| a.B[].wb | string | Wallet balance |
-| a.B[].cw | string | Cross wallet balance |
+| a.B[].wb | string | Available wallet balance (excludes locked `lk`) |
+| a.B[].cw | string | Available balance excluding isolated/locked funds (same available semantics as `wb`, excludes `lk`) |
+| a.B[].lk | string | Locked balance |
 | a.B[].bc | string | Balance change |
+
+---
+
+## System Event: Listen Key Expired (public.listenKeyExpired)
+
+When the authenticated `listenKey` expires (after 60 minutes without extension), the server pushes a `public.listenKeyExpired` event before closing the account stream. Generate a new Listen Key via the Listen Key REST API above and reconnect.
 
 ---
 

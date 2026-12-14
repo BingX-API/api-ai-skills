@@ -33,7 +33,7 @@ Applies to all endpoints. Returned by the gateway layer before the request reach
 | `100004` | The API key does not have the required trading permission. Enable it in the API Key management page. |
 | `100400` | Request routing error. Common reasons: API endpoint does not exist — verify the path in the API docs; Incorrect request method (GET/POST). |
 | `100404` | The requested API path does not exist or the request method is incorrect. Verify the URL and method. |
-| `100410` | Request rate limit exceeded. Reduce request frequency and retry after the cooldown period. |
+| `100410` | Request rate limit exceeded. Reduce request frequency and retry only after the unblock timestamp / cooldown window returned in `msg`. |
 | `100412` | Request is missing the signature parameter. Include a valid signature in your request. |
 | `100413` | API Key is incorrect or missing. Ensure the API Key is correct and not deleted, and that `X-BX-APIKEY` is set in the HTTP request header. |
 | `100419` | The request IP is not in the API Key IP whitelist. Check IP whitelist settings in the API Key management page. |
@@ -78,11 +78,15 @@ Errors related to USDT-M and Coin-M perpetual futures (swap and cswap endpoints)
 | `101483` | Advanced identity verification (KYC) is required to use this feature. |
 | `101484` | Account belongs to a restricted region or advanced identity verification is required. |
 | `101485` | The closing order size is below the minimum. Increase the closing size. |
+| `101487` | Account has not activated or signed the required trading agreement / feature permission. |
 | `102201` | Order was canceled because filling it may result in negative account assets. Add margin or reduce order size. |
+| `103200` | Price / quotation service temporarily unavailable. Retryable with backoff (query order status first for writes). |
 | `104103` | Cannot switch position mode while positions or pending orders exist. Close all positions and cancel all orders first. |
 | `104108` | One-way position mode does not support separate isolated margin mode. Switch to Hedge mode first. |
 | `104414` | This feature is not available for copy trading lead traders. Use a non-lead-trader account. |
 | `104424` | Currently in non-trading hours. Retry during trading hours. |
+| `106500` | Downstream RPC or backend service call failed. Retryable with backoff; for writes, reconcile order status first. |
+| `106551` | Internal history/query service temporarily unavailable. Retryable with backoff. |
 | `109201` | The same order number was submitted more than once in a short period. Use a unique clientOrderID. |
 | `109400` | Invalid request parameters. Common reasons: symbol format error (must end with -USDT or -USDC); missing required parameters (symbol / timestamp / side / type, etc.); parameter value out of allowed range (limit, interval, positionSide, etc.); invalid or skewed timestamp; query time range exceeds limit (e.g. 7 days or 90 days); position mode mismatch (e.g. PositionSide must be BOTH in one-way mode). |
 | `109403` | Request blocked by risk control — rate too high or cancellation rate exceeded. Fix the request and retry after the restriction period. |
@@ -90,10 +94,11 @@ Errors related to USDT-M and Coin-M perpetual futures (swap and cswap endpoints)
 | `109420` | No position exists for the specified symbol. Query position information first. |
 | `109421` | Order lookup failed or its current state is unsupported by the query. Inspect `msg`: Swap `openOrder` also rejects non-`PENDING` records, even when an active conditional order appears in `openOrders`. This code alone does not prove a fill, cancellation, or loss of protection. |
 | `109425` | The trading pair does not exist or is not supported. Call /openApi/swap/v2/quote/contracts to verify. |
-| `109429` | Too many invalid requests in a short period; temporarily restricted. Fix the root cause and retry later. |
+| `109429` | Too many invalid requests in a short period; temporarily restricted. Respect the unblock timestamp in `msg`, fix the root cause, and retry only after cooldown. |
 | `109430` | The account has pending TWAP orders. Wait for or cancel existing TWAP orders first. |
-| `109500` | Internal server error. If it persists, please retry later or contact support. |
+| `109500` | Internal server error (retryable). For state-changing writes (place/cancel order), query order status by `clientOrderID` / `orderId` before retrying to avoid duplicate execution. |
 | `109701` | Network request exception. Check your network connection and retry. |
+| `109702` | Internal downstream network or service timeout. Retryable with backoff; reconcile write status before retrying. |
 | `110203` | Available amount for closing is insufficient. Reduce closing quantity or wait for pending orders to fill. |
 | `110206` | TP/SL order count has reached the limit. Cancel open orders that are no longer needed before submitting new orders, subject to user confirmation. For USDT-M only, check `maxNumOrder` in [Trading Rules](../swap-market/api-reference.md#13-trading-rules); do not apply the USDT-M limit to Coin-M. |
 | `110280` | This trading pair is suspended from opening positions. Check announcements for resumption. |

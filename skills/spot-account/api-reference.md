@@ -61,7 +61,10 @@ Query main account (fund account) balance.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `balance` | object | Account balance information |
+| `assets` | array | List of fund account asset balance objects (note: field name is `assets`, NOT `balances`) |
+| `assets[].asset` | string | Asset symbol, e.g. `USDT`, `BTC` |
+| `assets[].free` | string | Available balance |
+| `assets[].locked` | string | Locked balance |
 
 ---
 
@@ -77,8 +80,10 @@ Query USDT-equivalent asset overview across all account types.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `accountType` | string | No | Account type; returns all if omitted. Options: `sopt`, `stdFutures`, `coinMPerp`, `USDTMPerp`, `copyTrading`, `grid`, `eran`, `c2c` |
+| `accountType` | string | No | Account type; returns all if omitted. Options: `sopt` (literal spelling, NOT `spot`), `stdFutures`, `coinMPerp`, `USDTMPerp`, `copyTrading`, `grid`, `eran` (literal spelling, NOT `earn`), `c2c` |
 | `recvWindow` | int | No | Request validity window (milliseconds) |
+
+> **Important:** The backend `ApiAccountTypeEnum` literally spells **`sopt`** and **`eran`**. Passing `spot` or `earn` throws an error. Response `data` is a direct array (not paginated).
 
 **Response `data` — Account asset list (array):**
 
@@ -103,14 +108,18 @@ Transfer assets between different account types (e.g. spot ↔ perpetual futures
 |-----------|------|----------|-------------|
 | `asset` | string | Yes | Asset name, e.g. `USDT` |
 | `amount` | DECIMAL | Yes | Transfer amount |
-| `fromAccount` | string | Yes | fromAccount, fund：Funding Account spot:Spot Account, stdFutures:Standard Contract, coinMPerp:COIN-M Perpetual Future, US|
-| `toAccount` | string | Yes | toAccount, fund:Funding Account spot:Spot Account, stdFutures:Standard Contract, coinMPerp:COIN-M Perpetual Future, USDT|
+| `fromAccount` | string | Yes | Source account: `fund` (Funding Account), `spot` (Spot Account), `stdFutures` (Standard Contract), `coinMPerp` (Coin-M Perpetual), `USDTMPerp` (USDT-M Perpetual) |
+| `toAccount` | string | Yes | Target account: `fund` (Funding Account), `spot` (Spot Account), `stdFutures` (Standard Contract), `coinMPerp` (Coin-M Perpetual), `USDTMPerp` (USDT-M Perpetual) |
 
 **Response `data`:**
+
+> **Note:** Even when top-level `code === 0`, inspect `data.transferErrorMsg` — downstream transfer failures may return `code = 0` with a non-empty `transferErrorMsg`.
 
 | Field | Type | Description |
 |-------|------|-------------|
 | `tranId` | string | Transfer record ID |
+| `transferId` | string | Transfer ID |
+| `transferErrorMsg` | string | Error message if downstream transfer failed (empty on success) |
 
 ---
 
@@ -168,12 +177,12 @@ Query asset transfer records with enhanced filtering options.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `fromAccount` | string | Yes* | fromAccount, fund：Funding Account spot:Spot Account, stdFutures:Standard Contract, coinMPerp:COIN-M Perpetual Future, US|
-| `toAccount` | string | Yes* | toAccount, fund:Funding Account spot:Spot Account, stdFutures:Standard Contract, coinMPerp:COIN-M Perpetual Future, USDT|
-| `transferId` | string | No | transaction ID, (query by fromAccount/toAccount or transferId). *Either both `fromAccount`+`toAccount` or `transferId` must be provided. |
-| `pageIndex` | int | No | current page default1 |
-| `pageSize` | int | No | Page size default 10 can not exceed 100 |
-| `startTime` | int | No | Starting time1658748648396 |
+| `fromAccount` | string | Conditional | Source account (`fund`, `spot`, `stdFutures`, `coinMPerp`, `USDTMPerp`). Required together with `toAccount` when `transferId` is not provided |
+| `toAccount` | string | Conditional | Target account (`fund`, `spot`, `stdFutures`, `coinMPerp`, `USDTMPerp`). Required together with `fromAccount` when `transferId` is not provided |
+| `transferId` | string | Conditional | Transaction ID. Mutually conditional with `fromAccount` + `toAccount` (provide either `transferId` or both `fromAccount` and `toAccount`) |
+| `pageIndex` | int | No | Current page, default `1` |
+| `pageSize` | int | No | Page size, default `10`, max `100` |
+| `startTime` | int | No | Start time in milliseconds (e.g. `1658748648396`) |
 | `endTime` | int | No | End time (milliseconds) |
 
 > **Note:** This endpoint returns `{ total, rows }` directly at the top level, NOT wrapped in the standard `{ code, msg, data }` envelope.
@@ -210,8 +219,8 @@ Query the list of assets that support inter-account transfers.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `fromAccount` | string | Yes | fromAccount, fund：Funding Account spot:Spot Account, stdFutures:Standard Contract, coinMPerp:COIN-M Perpetual Future, US|
-| `toAccount` | string | Yes | toAccount, fund:Funding Account spot:Spot Account, stdFutures:Standard Contract, coinMPerp:COIN-M Perpetual Future, USDT|
+| `fromAccount` | string | Yes | Source account: `fund`, `spot`, `stdFutures`, `coinMPerp`, `USDTMPerp` |
+| `toAccount` | string | Yes | Target account: `fund`, `spot`, `stdFutures`, `coinMPerp`, `USDTMPerp` |
 
 **Response `data` — Array of supported coins:**
 
@@ -265,7 +274,7 @@ Query main account internal P2P transfer history.
 |-----------|------|----------|-------------|
 | `coin` | string | Yes | Asset name |
 | `id` | string | No | Transfer record ID filter |
-| `transferClientId` | string | No | Client's self-defined internal transfer ID. When both platform ID and transferClientId are provided as input, the query |
+| `transferClientId` | string | No | Client's self-defined internal transfer ID. When both platform `id` and `transferClientId` are provided, platform `id` takes precedence |
 | `startTime` | int | No | Start time (milliseconds) |
 | `endTime` | int | No | End time (milliseconds) |
 | `offset` | int | No | Starting offset, default 0 |
@@ -322,9 +331,6 @@ Spot-specific error codes:
 | `100440` | Order price deviates too much from market price, triggering price protection. Adjust the price. |
 | `100441` | Account is abnormal or advanced identity verification is required. Complete KYC or contact support. |
 | `100490` | Spot trading pair is offline. Check status via /openApi/spot/v1/common/symbols. |
-
-Rate limit: 1/s per IP.
-
 | `101402` | This account does not support trading of this pair. Verify account permissions and pair status. |
 
 For the complete error code list, see [Error Code Reference](../references/error-codes.md).

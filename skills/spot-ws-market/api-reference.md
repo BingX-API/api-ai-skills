@@ -7,6 +7,7 @@
 - All messages are GZIP compressed; client must decompress before parsing
 - Server sends ping messages; client must reply `Pong` to keep connection alive
 - No authentication required for market data streams
+- Maximum **240** concurrent WebSocket connections per IP
 
 ---
 
@@ -43,7 +44,8 @@ Example: `BTC-USDT@trade`
 | Field | Description |
 |-------|-------------|
 | dataType | `BTC-USDT@trade` |
-| data | Array of trade records |
+| data | Array of trade records (or single trade object depending on stream payload) |
+| data[].t | Trade ID (`string` — preserve as string without numeric conversion) |
 | data[].T | Trade time (ms) |
 | data[].s | Symbol |
 | data[].p | Price |
@@ -64,9 +66,9 @@ Example: `BTC-USDT@kline_1min`
 
 ### Supported Intervals
 
-`1min`, `3min`, `5min`, `15min`, `30min`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `3d`, `1w`, `1M`
+`1min`, `3min`, `5min`, `15min`, `30min`, `60min`, `2hour`, `4hour`, `6hour`, `8hour`, `12hour`, `1day`, `3day`, `1week`, `1mon`
 
-> **Note**: Spot uses `min` suffix (e.g., `1min`), unlike swap which uses `m` (e.g., `1m`).
+> **Important:** Spot WebSocket uses `60min` / `2hour` / `1day` / `1week` / `1mon` (NOT `1h` / `2h` / `1d` / `1w` / `1M`, which are rejected by the spot WS server).
 
 ### Subscription Request
 
@@ -91,6 +93,8 @@ Example: `BTC-USDT@kline_1min`
 | Field | Description |
 |-------|-------------|
 | dataType | `BTC-USDT@kline_1min` |
+| data.e | Event type (`kline`) |
+| data.E | Event time (ms) |
 | data.s | Symbol |
 | data.K.t | Kline start time |
 | data.K.T | Kline close time |
@@ -108,13 +112,13 @@ Push limited depth information every 300ms. Default level 20.
 
 ### dataType Format
 
-`{symbol}@depth{level}`
+`{symbol}@depth{level}` (no `@interval` suffix — spot depth channels do not accept `@200ms`/`@500ms`)
 
 Example: `BTC-USDT@depth50`
 
 ### Supported Levels
 
-`5`, `10`, `20`, `50`, `100`
+`5`, `10`, `20`, `50`, `100`, `500`, `1000`
 
 ### Subscription Request
 
@@ -132,7 +136,7 @@ Example: `BTC-USDT@depth50`
 |-----------|------|----------|-------------|
 | id | string | Yes | Subscription ID |
 | reqType | string | Yes | `sub` / `unsub` |
-| dataType | string | Yes | Symbol must contain `-`. Depth level: 5, 10, 20, 50, 100 |
+| dataType | string | Yes | Symbol must contain `-`. Depth level: `5`, `10`, `20`, `50`, `100`, `500`, `1000` (no `@interval` suffix) |
 
 ### Response Fields
 
@@ -141,6 +145,8 @@ Example: `BTC-USDT@depth50`
 | dataType | `BTC-USDT@depth50` |
 | data.bids | `[[price, qty], ...]` sorted descending |
 | data.asks | `[[price, qty], ...]` sorted ascending |
+| data.lastUpdateId | Order book snapshot sequence ID |
+| data.timestamp | Snapshot timestamp (ms) |
 | data.T | Timestamp (ms) |
 
 ---
@@ -221,7 +227,8 @@ Example: `BTC-USDT@lastPrice`
 | Field | Description |
 |-------|-------------|
 | dataType | `BTC-USDT@lastPrice` |
-| data.s | Symbol |
+| data.e | Event type: `lastPriceUpdate` |
+| data.s | Symbol (full pair, e.g. `BTC-USDT`) |
 | data.c | Latest price |
 | data.T | Timestamp (ms) |
 
@@ -294,26 +301,29 @@ Example: `BTC-USDT@incrDepth`
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | id | string | Yes | Subscription ID |
-| reqType | string | Yes | `sub` / `unsub` |
+| reqType | string | Yes | Must explicitly pass `"sub"` to subscribe or `"unsub"` to unsubscribe |
 | dataType | string | Yes | Symbol must contain `-` (e.g., `BTC-USDT@incrDepth`) |
 
 ### How to Maintain Incremental Depth Locally
 
-1. First message: `action: "all"` — full snapshot with `lastUpdateId`
+1. First message: `action: "all"` — full snapshot with `lastUpdateId` and `sourceUpdateId`
 2. Subsequent: `action: "update"` — incremental. Nth update's `lastUpdateId` = (N-1)th + 1
 3. If not continuous: reconnect or cache last 3 and try merge
-4. Compare with local depth: Add / Remove (qty=0) / Update
+4. Compare with local depth: Add / Remove (qty=`"0"`) / Update
 5. Update cache and `lastUpdateId`
 
 ### Response Fields
+
+> **Important Wire Format:** Unlike `@depth{level}` (which sends arrays of `[price, qty]` pairs), Spot `@incrDepth` serializes `data.bids` and `data.asks` as **JSON objects** (`{ "<price>": "<qty>", ... }`, backed by a `TreeMap`), NOT arrays!
 
 | Field | Description |
 |-------|-------------|
 | dataType | `BTC-USDT@incrDepth` |
 | data.action | `all` or `update` |
 | data.lastUpdateId | Sequence ID |
-| data.bids | `[[price, qty], ...]` |
-| data.asks | `[[price, qty], ...]` |
+| data.sourceUpdateId | Upstream matching-engine source update ID |
+| data.bids | JSON object `{ "<price>": "<qty>", ... }` (price string → quantity string; `"0"` deletes level) |
+| data.asks | JSON object `{ "<price>": "<qty>", ... }` (price string → quantity string; `"0"` deletes level) |
 | data.T | Timestamp (ms) |
 
 ---

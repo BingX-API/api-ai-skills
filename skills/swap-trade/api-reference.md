@@ -33,10 +33,10 @@ On `110206`, stop resubmitting the rejected order. Ask the user which open order
 |-----------|------|----------|-------------|
 | `symbol` | string | Yes | Trading pair, e.g. `BTC-USDT` |
 | `side` | string | Yes | buying and selling direction SELL, BUY |
-| `positionSide` | string | No | Position direction, required for single position as BOTH, for both long and short positions only LONG or SHORT can be ch|
+| `positionSide` | string | Yes | Position direction: `BOTH` in one-way mode; `LONG` or `SHORT` in hedge (dual-position) mode |
 | `type` | string | Yes | Order type: `MARKET`, `LIMIT`, `STOP_MARKET`, `STOP`, `TAKE_PROFIT_MARKET`, `TAKE_PROFIT`, `TRAILING_STOP_MARKET`, `TRAILING_TP_SL` |
 | `quantity` | float | No | Order quantity in contract coin units. Mandatory for `STOP_MARKET` and `TAKE_PROFIT_MARKET` even when `closePosition=true`. |
-| `quoteOrderQty` | float | No | Quote order quantity, e.g., 100USDT,if quantity and quoteOrderQty are input at the same time, quantity will be used firs|
+| `quoteOrderQty` | float | No | Quote order quantity (e.g. `100` USDT). If both `quantity` and `quoteOrderQty` are provided, `quantity` takes precedence |
 | `price` | float | No | Price, represents the trailing stop distance in TRAILING_STOP_MARKET and TRAILING_TP_SL |
 | `stopPrice` | float | No | Trigger price (required for `STOP_MARKET`, `STOP`, `TAKE_PROFIT_MARKET`, `TAKE_PROFIT`) |
 | `timeInForce` | string | No | Time in force: `GTC`, `IOC`, `FOK`, `PostOnly`; required for `LIMIT`, default `GTC` |
@@ -108,7 +108,7 @@ Parameters are identical to the Place Order endpoint. No actual trade is execute
 | `symbol` | string | Yes | Trading pair, e.g. `BTC-USDT` |
 | `side` | string | Yes | buying and selling direction SELL, BUY |
 | `type` | string | Yes | Order type: `MARKET`, `LIMIT`, `STOP_MARKET`, `STOP`, `TAKE_PROFIT_MARKET`, `TAKE_PROFIT`, `TRAILING_STOP_MARKET`, `TRAILING_TP_SL` |
-| `positionSide` | string | No | Position direction, required for single position as BOTH, for both long and short positions only LONG or SHORT can be ch|
+| `positionSide` | string | Yes | Position direction: `BOTH` in one-way mode; `LONG` or `SHORT` in hedge (dual-position) mode |
 | `reduceOnly` | string | No | `true` or `false`; defaults to `false` in One-way Mode. Do not send this parameter in Hedge Mode. |
 | `price` | float64 | No | Price, represents the trailing stop distance in TRAILING_STOP_MARKET and TRAILING_TP_SL |
 | `quantity` | float64 | No | Order quantity in contract coin units. Mandatory for `STOP_MARKET` and `TAKE_PROFIT_MARKET` even when `closePosition=true`. |
@@ -116,7 +116,7 @@ Parameters are identical to the Place Order endpoint. No actual trade is execute
 | `priceRate` | float64 | No | For type: TRAILING_STOP_MARKET or TRAILING_TP_SL; Maximum: 1 |
 | `stopLoss` | string | No | Support setting stop loss while placing an order. Only supports type: STOP_MARKET/STOP |
 | `takeProfit` | string | No | Support setting take profit while placing an order. Only supports type: TAKE_PROFIT_MARKET/TAKE_PROFIT |
-| `clientOrderId` | string | No | Customized order ID for users, with a limit of characters from 1 to 40. Different orders cannot use the same clientOrder|
+| `clientOrderId` | string | No | Custom order ID (1–40 chars, converted to lowercase by the system). Must be unique across orders |
 | `timeInForce` | string | No | Time in force: `GTC`, `IOC`, `FOK`, `PostOnly` |
 | `closePosition` | string | No | `true` closes the entire position on trigger. Supported only for `STOP_MARKET` and `TAKE_PROFIT_MARKET`; `quantity` and `stopPrice` remain mandatory. Do not combine with `reduceOnly`. |
 | `positionId` | int64 | No | Not required in regular Hedge Mode. Required only when closing a position in Separate Isolated mode. |
@@ -192,7 +192,7 @@ Rate limit: 5/s per UID.
 |-----------|------|----------|-------------|
 | `symbol` | string | Yes | There must be a hyphen/ "-" in the trading pair symbol. eg: BTC-USDT |
 | `orderIdList` | LIST<int64> | No | system order number, up to 10 orders [1234567,2345678] |
-| `clientOrderIdList` | LIST<string> | No | Customized order ID for users, up to 10 orders ["abc1234567","abc2345678"]. The system will convert this field to lowerc|
+| `clientOrderIdList` | LIST<string> | No | Custom order IDs, up to 10 orders (`["abc1234567","abc2345678"]`). Converted to lowercase by the system |
 
 **Response `data`:**
 
@@ -213,8 +213,8 @@ Rate limit: 5/s per UID.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `symbol` | string | No | There must be a hyphen/ "-" in the trading pair symbol. eg: BTC-USDT,if you do not fill this field,will delete all type |
-| `type` | string | No | LIMIT: Limit Order / MARKET: Market Order / STOP_MARKET: Stop Market Order / TAKE_PROFIT_MARKET: Take Profit Market Orde|
+| `symbol` | string | No | Trading pair with hyphen (e.g. `BTC-USDT`). Omit to cancel open orders across all symbols |
+| `type` | string | No | Order type filter: `LIMIT`, `MARKET`, `STOP_MARKET`, `TAKE_PROFIT_MARKET`, `STOP`, `TAKE_PROFIT`, `TRIGGER_LIMIT`, `TRIGGER_MARKET`, `TRAILING_STOP_MARKET`, `TRAILING_TP_SL` |
 
 **Response `data`:**
 
@@ -266,9 +266,9 @@ For an active TP/SL, find its full order ID in `openOrders`, query `order` for s
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `symbol` | string | Yes | There must be a hyphen/ "-" in the trading pair symbol. eg: BTC-USDT |
+| `symbol` | string | Yes | Trading pair with hyphen, e.g. `BTC-USDT` |
 | `orderId` | int | No | Order ID |
-| `clientOrderId` | string | No | Customized order ID for users, with a limit of characters from 1 to 40. Different orders cannot use the same clientOrder|
+| `clientOrderId` | string | No | Custom order ID (1–40 chars, converted to lowercase by the system) |
 
 **Response `data`:** Open order object with the following fields:
 
@@ -321,8 +321,8 @@ The former IP limits for account endpoint group 3 were removed on 2025-12-16. Th
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `symbol` | string | No | There must be a hyphen/ "-" in the trading pair symbol. eg: BTC-USDT,When not filled, query all pending orders. When fil|
-| `type` | string | No | LIMIT: Limit Order / MARKET: Market Order / STOP_MARKET: Stop Market Order / TAKE_PROFIT_MARKET: Take Profit Market Orde|
+| `symbol` | string | No | Trading pair with hyphen (e.g. `BTC-USDT`). Omit to query all open orders across symbols |
+| `type` | string | No | Order type filter: `LIMIT`, `MARKET`, `STOP_MARKET`, `TAKE_PROFIT_MARKET`, `STOP`, `TAKE_PROFIT`, `TRIGGER_LIMIT`, `TRIGGER_MARKET`, `TRAILING_STOP_MARKET`, `TRAILING_TP_SL` |
 
 **Response `data`:** Array of open order objects; each object has the same fields as "Query Single Open Order Status".
 
@@ -338,7 +338,7 @@ Rate limit: 5/s per UID.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `symbol` | string | No | There must be a hyphen/ "-" in the trading pair symbol. eg: BTC-USDT.If no symbol is specified, it will query the histor|
+| `symbol` | string | No | Trading pair with hyphen (e.g. `BTC-USDT`). Omit to query historical orders across all symbols |
 | `currency` | string | No | Settlement currency: `USDT` or `USDC` |
 | `orderId` | int | No | Only return subsequent orders, and return the latest order by default |
 | `startTime` | int | No | Start time (millisecond timestamp) |
@@ -386,7 +386,8 @@ Query individual trade fills for the account, returning detailed information for
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `tradingUnit` | string | Yes | Trading unit, optional values: COIN,CONT; COIN directly represent assets such as BTC and ETH, and CONT represents the nu|
+| `symbol` | string | Yes | Trading pair, e.g. `BTC-USDT` (required by backend) |
+| `tradingUnit` | string | Yes | Trading unit: `COIN` (base asset such as BTC/ETH) or `CONT` (number of contracts) |
 | `startTs` | int | Yes | Start time (millisecond timestamp) |
 | `endTs` | int | Yes | End time (millisecond timestamp) |
 | `orderId` | int | No | If orderId is provided, only the filled orders of that orderId are returned |
@@ -645,10 +646,10 @@ Atomic operation: cancels an existing open order and immediately submits a new o
 |-----------|------|----------|-------------|
 | `symbol` | string | Yes | Trading pair, e.g. `BTC-USDT` |
 | `cancelOrderId` | int | No | System order ID to cancel (at least one of `cancelOrderId` or `cancelClientOrderId` required) |
-| `cancelClientOrderId` | string | No | The original client-defined order ID to be canceled. The system will convert this field to lowercase. Either cancelClien|
-| `side` | string | Yes | buying and selling direction SELL, BUY |
-| `positionSide` | string | Yes | Position direction, required for single position as BOTH, for both long and short positions only LONG or SHORT can be ch|
-| `type` | string | Yes | LIMIT: Limit Order / MARKET: Market Order / STOP_MARKET: Stop Market Order / TAKE_PROFIT_MARKET: Take Profit Market Orde|
+| `cancelClientOrderId` | string | No | Original client-defined order ID to cancel (converted to lowercase by the system). Provide either `cancelOrderId` or `cancelClientOrderId` |
+| `side` | string | Yes | Order side: `BUY` or `SELL` |
+| `positionSide` | string | Yes | Position direction: `BOTH` (one-way mode), `LONG` or `SHORT` (hedge mode) |
+| `type` | string | Yes | Order type: `LIMIT`, `MARKET`, `STOP_MARKET`, `TAKE_PROFIT_MARKET`, `STOP`, `TAKE_PROFIT`, `TRIGGER_LIMIT`, `TRIGGER_MARKET`, `TRAILING_STOP_MARKET`, `TRAILING_TP_SL` |
 | `quantity` | float | No | Order quantity in contract coin units. Mandatory for `STOP_MARKET` and `TAKE_PROFIT_MARKET` even when `closePosition=true`. |
 | `price` | float | No | Price, represents the trailing stop distance in TRAILING_STOP_MARKET and TRAILING_TP_SL |
 | `cancelReplaceMode` | string | Yes | STOP_ON_FAILURE: If the order cancellation fails, the replacement order will not continue. ALLOW_FAILURE: Regardless of whether the cancellation succeeds or not, a new order is placed. |
@@ -656,13 +657,13 @@ Atomic operation: cancels an existing open order and immediately submits a new o
 | `reduceOnly` | string | No | `true` or `false`; defaults to `false` in One-way Mode. Do not send this parameter in Hedge Mode. |
 | `stopPrice` | float64 | No | Trigger price (for stop/take-profit types) |
 | `priceRate` | float64 | No | For type: TRAILING_STOP_MARKET or TRAILING_TP_SL ; Maximum: 1 |
-| `workingType` | string | No | StopPrice trigger price types: MARK_PRICE, CONTRACT_PRICE,  default MARK_PRICE. When the type is STOP or STOP_MARKET, an|
+| `workingType` | string | No | Trigger price source: `MARK_PRICE` (default) or `CONTRACT_PRICE` |
 | `stopLoss` | string | No | Support setting stop loss while placing an order. Only supports type: STOP_MARKET/STOP |
 | `takeProfit` | string | No | Support setting take profit while placing an order. Only supports type: TAKE_PROFIT_MARKET/TAKE_PROFIT |
-| `clientOrderId` | string | No | Customized order ID for users, with a limit of characters from 1 to 40. The system will convert this field to lowercase.|
+| `clientOrderId` | string | No | Customized order ID for users, with a limit of characters from 1 to 40. The system will convert this field to lowercase. |
 | `closePosition` | string | No | `true` closes the entire position on trigger. Supported only for `STOP_MARKET` and `TAKE_PROFIT_MARKET`; `quantity` and `stopPrice` remain mandatory. Do not combine with `reduceOnly`. |
 | `activationPrice` | float64 | No | Used with TRAILING_STOP_MARKET or TRAILING_TP_SL  orders, default as the latest price(supporting different workingType) |
-| `stopGuaranteed` | string | No | true: Enables the guaranteed stop-loss and take-profit feature; false: Disables the feature. The guaranteed stop-loss fe|
+| `stopGuaranteed` | string | No | `true`: enable guaranteed stop-loss/take-profit; `false` (default): disable; `cutfee`: enable with VIP fee discount |
 | `timeInForce` | string | No | Time in force: `GTC`, `IOC`, `FOK`, `PostOnly` |
 | `positionId` | int64 | No | Not required in regular Hedge Mode. Required only when closing a position in Separate Isolated mode. |
 
@@ -720,10 +721,10 @@ Place a Time-Weighted Average Price (TWAP) order that splits a large order into 
 | `positionSide` | string | Yes | `LONG` or `SHORT` |
 | `priceType` | string | Yes | `constant` (price interval) or `percentage` (slippage) |
 | `priceVariance` | string | Yes | Price difference in USDT (constant) or slippage percentage (percentage) |
-| `triggerPrice` | string | Yes | Trigger price, this price is the condition that limits the execution of strategy orders. For buying, when the market pri|
-| `interval` | int64 | Yes | After the strategic order is split, the time interval for order placing is between 5-120s. |
-| `amountPerOrder` | string | Yes | The quantity of a single order. After the strategy order is split, the maximum order quantity for a single order。 |
-| `totalAmount` | string | Yes | The total number of orders. The total trading volume of strategy orders, which may be split into multiple order executio|
+| `triggerPrice` | string | Yes | Trigger price limiting execution of strategy child orders (for buys, orders execute only when market price is at or below this price; for sells, at or above) |
+| `interval` | int64 | Yes | Time interval between split child orders, range `5`–`120` seconds |
+| `amountPerOrder` | string | Yes | Maximum quantity for a single split child order |
+| `totalAmount` | string | Yes | Total order quantity across all split child orders |
 
 **Response `data`:**
 
@@ -1006,7 +1007,7 @@ Query closed position history with zero-based pagination: `pageIndex=0` is the f
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `positionHistory` | array | Array of historical position objects for the requested page. This V1 response does not expose a `total` or `list` field |
+| `positionHistory` | array | Array of historical position objects for the requested page (`avgClosePrice` is returned as `string`; `stopGuaranteed` is returned as `boolean`). This V1 response does not expose a `total` or `list` field |
 
 ---
 
@@ -1075,7 +1076,7 @@ Enable or disable automatic margin addition for a position in hedge mode.
 | `symbol` | string | Yes | Trading pair, e.g. BTC-USDT |
 | `positionId` | int64 | Yes | Position ID |
 | `functionSwitch` | string | Yes | `true` to enable, `false` to disable |
-| `amount` | string | No | Margin amount in USDT (when enabling) |
+| `amount` | string | Yes | Margin amount in USDT (required by backend) |
 
 **Response `data`:**
 
@@ -1099,6 +1100,7 @@ Reverse a position direction with one click. Supports immediate or trigger-based
 |-----------|------|----------|-------------|
 | `type` | string | Yes | `Reverse` (immediate) or `TriggerReverse` (planned) |
 | `symbol` | string | Yes | Trading pair, e.g. BTC-USDT |
+| `positionId` | string | Yes | Position ID to reverse (required by backend) |
 | `triggerPrice` | string | No | Trigger price (required for `TriggerReverse`) |
 | `workingType` | string | No | `MARK_PRICE` or `CONTRACT_PRICE` (required for `TriggerReverse`) |
 
@@ -1141,7 +1143,7 @@ Common gateway error codes applicable to all endpoints:
 |------|-------------|
 | `100001` | Request signature verification failed. Verify the signature algorithm, parameter order, and API secret. |
 | `100004` | The API key does not have the required trading permission. Enable it in the API Key management page. |
-| `100410` | Request rate limit exceeded. Reduce request frequency and retry after the cooldown period. |
+| `100410` | Request rate limit exceeded. Reduce request frequency and retry only after the unblock timestamp returned in `msg`. |
 | `100412` | Request is missing the signature parameter. Include a valid signature in your request. |
 | `100413` | API Key is incorrect or missing. Ensure `X-BX-APIKEY` is set in the HTTP request header. |
 | `100419` | The request IP is not in the API Key IP whitelist. Check IP whitelist settings. |
@@ -1159,14 +1161,17 @@ Futures-specific error codes:
 | `101415` | This trading pair is suspended from opening positions or trading. Check announcements. |
 | `101419` | Pending orders reached the upper limit. Cancel some pending orders first. |
 | `101481` | The clientOrderID has already been used. Use a unique clientOrderID for each new order. |
+| `101487` | Account has not activated or signed the required trading agreement / feature permission. |
+| `103200` | Price / quotation service temporarily unavailable. Retryable with backoff. |
 | `104103` | Cannot switch position mode while positions or pending orders exist. Close all first. |
+| `106500` | Downstream RPC or backend service call failed. Retryable with backoff; reconcile write status before retrying. |
+| `106551` | Internal history/query service temporarily unavailable. Retryable with backoff. |
 | `109400` | Invalid request parameters — symbol format, missing fields, value range, timestamp, or position mode mismatch. |
 | `109421` | Order lookup failed or the query does not support the order's current state. Inspect `msg`: `openOrder` also rejects non-`PENDING` records, even when an active conditional order is visible in `openOrders`. Do not infer a fill or cancellation from this code alone. |
 | `109425` | The trading pair does not exist or is not supported. Call /openApi/swap/v2/quote/contracts to verify. |
-
-Rate limit: 1/s per IP.
-
-| `109500` | Internal server error. If it persists, retry later or contact support. |
+| `109429` | Too many invalid requests in a short period; temporarily restricted. Wait until the unblock timestamp in `msg` and fix the root cause before retrying. |
+| `109500` | Internal server error (retryable). For write operations (place/cancel order), query order status by `clientOrderId` / `orderId` before retrying to avoid duplicate execution. |
+| `109702` | Internal downstream network or service timeout. Retryable with backoff; reconcile write status before retrying. |
 | `110206` | TP/SL order count has reached the limit. Cancel open orders that are no longer needed before submitting new orders, subject to user confirmation. For USDT-M, check `maxNumOrder` in [Trading Rules](../swap-market/api-reference.md#13-trading-rules). |
 | `110400` | The submitted order parameters do not meet the requirements. Verify price, quantity, etc. |
 | `110500` | Order system busy. Please retry later. |

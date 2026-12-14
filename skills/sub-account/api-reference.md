@@ -123,7 +123,7 @@ Rate limit: 1/s per UID. API Key permission: **Manage Subaccounts**.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `subUid` | long | New sub-account UID |
+| `subUid` | string | New sub-account UID (serialized as JSON string) |
 | `subAccountString` | string | Sub-account username |
 | `note` | string | Notes |
 
@@ -141,16 +141,16 @@ Rate limit: 1/s per UID. API Key permission: **Read**.
 |-----------|------|----------|-------------|
 | `subUid` | long | No | Filter by sub-account UID |
 | `subAccountString` | string | No | Filter by sub-account username |
-| `isFeeze` | bool | No | Freeze or not |
-| `page` | int | Yes | Page number, starting from 1 |
-| `limit` | int | Yes | Page size, maximum 1000 |
+| `isFeeze` | bool | No | Freeze status filter |
+| `page` | int | No | Page number, starting from `1` (optional, default: `1`) |
+| `limit` | int | No | Page size, maximum `1000` (optional, **default: `1`** — omitting `limit` returns only 1 row) |
 
 **Response `data`:**
 
 | Field | Type | Description |
 |-------|------|-------------|
 | `subAccountList` | array | List of sub-account objects |
-| `subAccountList[].uid` | long | Sub-account UID |
+| `subAccountList[].subUid` | string | Sub-account UID (serialized as JSON string) |
 | `subAccountList[].subAccountString` | string | Sub-account username |
 | `subAccountList[].note` | string | Notes |
 | `subAccountList[].isFreeze` | bool | Whether the account is frozen |
@@ -199,7 +199,7 @@ Rate limit: 1/s per UID. API Key permission: **Manage Subaccounts**.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `subUid` | long | Sub-account UID |
+| `subUid` | string | Sub-account UID (serialized as JSON string) |
 | `isFreeze` | bool | Current frozen status |
 
 ---
@@ -214,18 +214,19 @@ Rate limit: 5/s per UID. API Key permission: **Read**.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `pageIndex` | int | Yes | Page number, must be > 0 |
-| `pageSize` | int | Yes | Page size, must be > 0, maximum 10 |
+| `pageIndex` | int | No | Page number (optional, default: `1`) |
+| `pageSize` | int | No | Page size, maximum `10` (optional, **default: `1`** — omitting `pageSize` returns only 1 sub-account) |
 | `subUid` | long | No | Filter by sub-account UID |
-| `accountType` | string | No | Account type, if left blank, all assets of the account will be checked by default. spot: spot (fund account), stdFutures|
+| `accountType` | string | No | Account type; omit to query all account types. Literal backend enum values: `sopt` (Spot/Fund, NOT `spot`), `stdFutures`, `coinMPerp`, `USDTMPerp`, `copyTrading`, `grid`, `eran` (Wealth/Earn, NOT `earn`), `c2c` |
 
 **Response `data`:**
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `list` | array | List of sub-account asset overview objects |
-| `list[].subUid` | long | Sub-account UID |
-| `list[].balances` | array | Asset balances per account type |
+| `result` | array | List of sub-account asset overview objects |
+| `result[].subUid` | int64 | Sub-account UID (numeric `Long`) |
+| `result[].accountBalances` | array | Asset balances per account type (`accountType`, `usdtBalance`) |
+| `pageId` | int | Current page index |
 | `total` | int | Total count |
 
 ---
@@ -272,7 +273,7 @@ Rate limit: 5/s per UID. API Key permission: **Manage Subaccounts**.
 | `subUid` | long | Yes | Sub-account UID |
 | `apiKey` | string | Yes | API Key to edit |
 | `note` | string | Yes | notes |
-| `permissions` | Array | Yes | permissions，1-Spot Trading，2-Read，3-Perpetual Futures Trading，4-Universal Transfer，7-Allow internal transfer of sub acco|
+| `permissions` | Array | Yes | Permission codes: `1` = Spot Trading, `2` = Read, `3` = Perpetual Futures Trading, `4` = Universal Transfer, `5` = Withdraw, `7` = Allow internal transfer of sub-accounts |
 | `ipAddresses` | Array | No | New IP whitelist |
 
 **Response `data`:**
@@ -430,7 +431,7 @@ Rate limit: 5/s per UID. API Key permission: **Read**.
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `coin` | string | Yes | Currency name |
-| `transferClientId` | string | No | Client's self-defined internal transfer ID. When both platform ID and transferClientId are provided as input, the query |
+| `transferClientId` | string | No | Client's self-defined internal transfer ID. When both platform ID and `transferClientId` are provided, platform ID takes precedence |
 | `startTime` | long | No | Start time (Unix ms) |
 | `endTime` | long | No | End time (Unix ms) |
 | `offset` | int | No | Starting record offset, default 0 |
@@ -472,10 +473,12 @@ Rate limit: 5/s per UID. API Key permission: **Read**.
 
 **Response `data`:**
 
+Standard `{ code, msg, data }` envelope (`rows[].tranId` is a string).
+
 | Field | Type | Description |
 |-------|------|-------------|
 | `rows` | array | List of transfer history records |
-| `rows[].tranId` | string | Transfer ID |
+| `rows[].tranId` | string | Transfer ID (string) |
 | `rows[].asset` | string | Asset name |
 | `rows[].amount` | string | Transfer amount |
 | `rows[].type` | string | Transfer type |
@@ -496,9 +499,9 @@ Rate limit: 5/s per UID. API Key permission: **Read**.
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `fromUid` | long | Yes | Sender UID |
-| `fromAccountType` | int | Yes | Sender account type: 1=Fund, 2=Standard Futures, 3=Perp Futures |
+| `fromAccountType` | int | Yes | Sender account type: `1`=Fund, `2`=Standard Futures, `3`=Perp Futures, `15`=Spot Account |
 | `toUid` | long | Yes | Receiver UID |
-| `toAccountType` | int | Yes | Receiver account type: 1=Fund, 2=Standard Futures, 3=Perp Futures |
+| `toAccountType` | int | Yes | Receiver account type: `1`=Fund, `2`=Standard Futures, `3`=Perp Futures, `15`=Spot Account |
 
 **Response `data`:**
 
@@ -524,13 +527,15 @@ Rate limit: 5/s per UID. API Key permission: **Universal Transfer**.
 | `transferAmount` | DECIMAL | Yes | Transfer amount |
 | `fromUid` | long | Yes | Sender UID |
 | `fromType` | int | Yes | Sender account category: 1=Master, 2=Sub-account |
-| `fromAccountType` | int | Yes | Sender account type: 1=Fund, 2=Standard Futures, 3=Perp Futures |
+| `fromAccountType` | int | Yes | Sender account type: `1`=Fund, `2`=Standard Futures, `3`=Perp Futures, `15`=Spot Account |
 | `toUid` | long | Yes | Receiver UID |
-| `toType` | int | Yes | Receiver account category: 1=Master, 2=Sub-account |
-| `toAccountType` | int | Yes | Receiver account type: 1=Fund, 2=Standard Futures, 3=Perp Futures |
-| `remark` | string | Yes | Transfer remark |
+| `toType` | int | Yes | Receiver account category: `1`=Master, `2`=Sub-account |
+| `toAccountType` | int | Yes | Receiver account type: `1`=Fund, `2`=Standard Futures, `3`=Perp Futures, `15`=Spot Account |
+| `remark` | string | No | Optional transfer remark |
 
 **Response `data`:**
+
+Returns a single-layer object `data: { "tranId": "..." }`.
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -547,8 +552,6 @@ Rate limit: 5/s per UID. API Key permission: **Universal Transfer**.
 Query the permissions and restrictions of the current API Key.
 
 Rate limit: 5/s per UID. API Key permission: **Read**.
-
-**Parameters:**
 
 **Parameters:** No endpoint-specific parameters.
 
@@ -619,6 +622,7 @@ Rate limit: 5/s per UID. API Key permission: **Write**.
 | `1` | Fund Account |
 | `2` | Standard Futures Account |
 | `3` | Perpetual Futures Account (USDⓢ-M) |
+| `15` | Spot Account |
 
 ### Account Category (fromType / toType)
 

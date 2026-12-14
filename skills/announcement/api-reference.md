@@ -16,9 +16,10 @@ Returns announcements filtered by module type, with pagination support.
 
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
-| `contentType` | string | No | Module type: `LatestAnnouncements`, `LatestPromotions`, `ProductUpdates`, `AssetMaintenance`, `SystemMaintenance`, `SpotListing`, `FuturesListing`, `InnovationListing`, `FundingRate`, `Delisting`, `CryptoScout`. Omit for default. |
+| `contentType` | string | Yes | Module type (required): `LatestAnnouncements`, `LatestPromotions`, `ProductUpdates`, `AssetMaintenance`, `SystemMaintenance`, `SpotListing`, `FuturesListing`, `InnovationListing`, `FundingRate`, `Delisting`, `CryptoScout`. |
 | `language` | string | No | Language: `zh-tw` (Traditional Chinese), `en-us` (English). |
 | `page` | integer | No | Page number for pagination; minimum `1`. |
+| `pageSize` | integer | No | Number of announcements per page. |
 
 ### contentType Enum
 
@@ -42,8 +43,8 @@ Returns announcements filtered by module type, with pagination support.
 |-------|------|-------------|
 | `list` | array | Array of announcement objects |
 | `list[].title` | string | Announcement title |
-| `list[].time` | string | Publication time |
-| `list[].link` | string | Full announcement URL |
+| `list[].releaseTime` | string | Publication timestamp / time string |
+| `list[].url` | string | Full announcement URL |
 | `list[].content` | string | Announcement content or summary |
 | `list[].type` | string | Announcement type identifier |
 | `total` | integer | Total number of announcements matching the filter |
@@ -59,8 +60,8 @@ Returns announcements filtered by module type, with pagination support.
     "list": [
       {
         "title": "BingX Will List TOKEN (TOKEN) in the Innovation Zone",
-        "time": "2026-03-15 12:00:00",
-        "link": "https://bingx.com/en/support/announcement/detail/12345",
+        "releaseTime": "2026-03-15 12:00:00",
+        "url": "https://bingx.com/en/support/announcement/detail/12345",
         "content": "BingX is excited to announce that TOKEN will be listed...",
         "type": "SpotListing"
       }

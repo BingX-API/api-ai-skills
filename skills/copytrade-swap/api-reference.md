@@ -151,15 +151,15 @@ Close (liquidate) a copy trade USDT-M perpetual position identified by its order
 
 Rate limit: 10/s per UID.
 
-Set or update the take profit (TP) and/or stop loss (SL) prices for an active copy trade USDT-M perpetual order. At least one of `takeProfit` or `stopLoss` must be provided.
+Set or update the take profit (TP) and/or stop loss (SL) mark prices for an active copy trade USDT-M perpetual order. At least one of `takeProfitMarkPrice` or `stopLossMarkPrice` must be provided.
 
 **Parameters:**
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `positionId` | int64 | Yes | Order number with order |
-| `takeProfitMarkPrice` | float64 | Yes | Set the price of the stop profit and stop loss mark, and the price of the stop profit and stop loss mark must be one of |
-| `stopLossMarkPrice` | float64 | Yes | Stop loss mark price |
+| `positionId` | int64 | Yes | Copy trade order/position ID |
+| `takeProfitMarkPrice` | float64 | No | Take profit mark price. At least one of `takeProfitMarkPrice` or `stopLossMarkPrice` must be provided |
+| `stopLossMarkPrice` | float64 | No | Stop loss mark price. At least one of `takeProfitMarkPrice` or `stopLossMarkPrice` must be provided |
 
 **Response `data`:**
 
@@ -304,8 +304,10 @@ Query per-order profit details for copy trade USDT-M perpetual orders, paginated
 |-----------|------|----------|-------------|
 | `startTime` | int64 | No | Start timestamp in milliseconds |
 | `endTime` | int64 | No | End timestamp in milliseconds |
-| `pageIndex` | int64 | Yes | Page number, must be greater than 0 (default: 1) |
-| `pageSize` | int64 | Yes | Records per page, maximum 100 (default: 20) |
+| `pageIndex` | int64 | No | Page number (optional, default: `0`) |
+| `pageSize` | int64 | No | Records per page, maximum 100 (optional, default: `100`) |
+
+> **Note:** The backend returns a paginated `SimpleMultiResult` wrapper (`data` containing records plus total count).
 
 **Response `data`:**
 
@@ -372,11 +374,13 @@ Rate limit: 10/s per UID.
 
 Set the commission rate that followers pay to this trader for copy trading USDT-M perpetual contracts.
 
+> **Request Format:** Send `newCommission` in the JSON request body (`Content-Type: application/json`) while passing `timestamp` (and optional `recvWindow`) as query parameters. Pass a decimal string **without** a `%` sign (e.g., `"0.16"` for 16%); passing `"16%"` triggers a `NumberFormatException` on the server.
+
 **Parameters:**
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `newCommission` | string | Yes | The commission rate to set, must be greater than 10% and less than the current level. Silver level: 16%, Gold level: 20%|
+| `newCommission` | string | Yes | Commission rate as a decimal string without `%` (e.g., `"0.16"` for 16%, `"0.20"` for 20%). Must be greater than `0.10` and within the current trader level cap (Silver: `0.16`, Gold: `0.20`) |
 
 **Response `data`:**
 
@@ -411,9 +415,9 @@ Retrieve the list of USDT-M perpetual trading pairs that are available or config
 
 **Parameters:**
 
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `contractType` | string | Yes | Contract type, SFUTURES: Standard contract, PFUTURES: USDT-margined contract |
+No endpoint-specific parameters (the backend does not accept a `contractType` parameter). Only common parameters (`timestamp`, optional `recvWindow`) apply.
+
+> **Note:** The backend returns a `SimpleMultiResult` wrapper (`data` containing the trading pairs list).
 
 **Response `data`:**
 

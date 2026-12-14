@@ -12,7 +12,7 @@ This skill covers the **trader (signal provider)** side of USDT-M perpetual futu
 
 **Base URLs:** see [`references/base-urls.md`](../references/base-urls.md) | **Authentication:** see [`references/authentication.md`](../references/authentication.md)
 
-> **Note:** Copy Trade USDT-M Perpetual Contracts endpoints are documented at `https://bingx-api.github.io/docs-v3/#/en/Copy%20Trade/USDT-M%20Perpetual%20Contracts/`. Verify the exact paths against the official docs if you encounter unexpected errors.
+> **Note:** Copy Trade USDT-M Perpetual Contracts endpoints are documented at `https://developers.bingx.com/api-docs/en?view=docs&id=copyTrading-v1-swap-trace-currentTrack`. Verify the exact paths against the official docs if you encounter unexpected errors.
 
 ---
 
@@ -35,37 +35,37 @@ This skill covers the **trader (signal provider)** side of USDT-M perpetual futu
 
 ### Order Close Parameters
 
-* **orderId**: The copy trade order number to close (required)
-* **recvWindow**: Request validity window in milliseconds (optional, max 60000)
+* **positionId**: The copy trade order/position ID to close (required, int64)
+* **recvWindow**: Request validity window in milliseconds (optional, max 5000)
 
 ### TP/SL Parameters
 
-* **orderId**: The copy trade order number to set TP/SL on (required)
-* **takeProfit**: Take profit price as a string decimal (optional)
-* **stopLoss**: Stop loss price as a string decimal (optional)
-* **recvWindow**: Request validity window in milliseconds (optional, max 60000)
+* **positionId**: The copy trade order/position ID to set TP/SL on (required, int64)
+* **takeProfitMarkPrice**: Take profit mark price as a positive number (optional; at least one of `takeProfitMarkPrice` or `stopLossMarkPrice` must be provided)
+* **stopLossMarkPrice**: Stop loss mark price as a positive number (optional; at least one of `takeProfitMarkPrice` or `stopLossMarkPrice` must be provided)
+* **recvWindow**: Request validity window in milliseconds (optional, max 5000)
 
 ### Query Parameters (shared by overview, profit, and current orders endpoints)
 
-* **symbol**: Trading pair filter in `BASE-USDT` format, e.g. `BTC-USDT` (optional)
+* **symbol**: Trading pair filter in `BASE-USDT` format, e.g. `BTC-USDT` (required for `currentTrack`)
 * **startTime**: Start timestamp in **milliseconds** (optional)
 * **endTime**: End timestamp in **milliseconds** (optional)
-* **pageIndex**: Page number — must be greater than 0 (optional, default 1)
-* **pageSize**: Number of records per page (optional, default varies by endpoint)
+* **pageIndex**: Page number (optional; `profitDetail` defaults to `0`)
+* **pageSize**: Number of records per page (optional; `profitDetail` defaults to `100`, max `100`)
 * **recvWindow**: Request validity window in milliseconds (optional)
 
 ### Commission Rate Parameters
 
-* **commissionRate**: Commission rate value as a decimal string, e.g. `"0.001"` (required)
+* **newCommission**: Commission rate as a decimal string without `%` (e.g. `"0.16"` for 16%; passing `"16%"` throws a parsing error). Must be sent in JSON request body with `timestamp` (and optional `recvWindow`) as query parameters (required)
 
 ### Parameter Validation Rules
 
-* **orderId**: Required for close/TP-SL operations; must be a valid order ID string
-* **takeProfit** / **stopLoss**: When provided, must be a positive number (> 0) as a string decimal
+* **positionId**: Required for `closeTrackOrder` and `setTPSL`; must be a valid int64 ID
+* **takeProfitMarkPrice** / **stopLossMarkPrice**: At least one must be provided; must be a positive number (> 0)
 * **symbol**: When provided, must match `^[A-Z0-9]+-USDT$` (e.g., `BTC-USDT`)
-* **commissionRate**: Decimal string, must be ≥ 0 (e.g., `"0.001"`)
-* **pageIndex**: Positive integer, must be > 0
-* **pageSize**: Positive integer, must be > 0; varies per endpoint
+* **newCommission**: Decimal string without `%` (e.g., `"0.16"` for 16%), must be > 0.10 and within the trader's current level cap
+* **pageIndex**: Non-negative integer (`profitDetail` defaults to `0`)
+* **pageSize**: Positive integer, max 100 (`profitDetail` defaults to `100`)
 * **startTime** / **endTime**: Unix timestamps in milliseconds; `endTime` must be ≥ `startTime`
 * **recvWindow**: Integer, 1–5000 ms (see [Replay Protection](../references/authentication.md#replay-protection))
 * **timestamp**: Unix time in milliseconds; must be within `recvWindow` of server time
@@ -175,12 +175,12 @@ const result = await fetchSigned("prod-live", API_KEY, SECRET, "GET",
 // result.total — total count
 ```
 
-**Close a position by order number:**
+**Close a position by order/position ID:**
 
 ```typescript
 const result = await fetchSigned("prod-live", API_KEY, SECRET, "POST",
   "/openApi/copyTrading/v1/swap/trace/closeTrackOrder", {
-    orderId: "1736011869418901234",
+    positionId: "1736011869418901234",
   }
 );
 // result — confirmation of the close order
@@ -191,9 +191,9 @@ const result = await fetchSigned("prod-live", API_KEY, SECRET, "POST",
 ```typescript
 const result = await fetchSigned("prod-live", API_KEY, SECRET, "POST",
   "/openApi/copyTrading/v1/swap/trace/setTPSL", {
-    orderId: "1736011869418901234",
-    takeProfit: "70000",
-    stopLoss:   "60000",
+    positionId: "1736011869418901234",
+    takeProfitMarkPrice: 70000,
+    stopLossMarkPrice:   60000,
   }
 );
 // result — confirmation that TP/SL was set
@@ -238,9 +238,12 @@ const result = await fetchSigned("prod-live", API_KEY, SECRET, "GET",
 **Set commission rate:**
 
 ```typescript
+// Note: newCommission must be a decimal string without "%" (e.g. "0.16" for 16%).
+// This endpoint reads newCommission from the JSON body while timestamp/recvWindow are query params;
+// use the JSON-body client in references/authentication.md for production requests.
 const result = await fetchSigned("prod-live", API_KEY, SECRET, "POST",
   "/openApi/copyTrading/v1/PFutures/setCommission", {
-    commissionRate: "0.001",
+    newCommission: "0.16",
   }
 );
 // result — confirmation of commission rate update
@@ -287,17 +290,17 @@ If the user's intent is unclear, present options:
 ### Step 2 — Collect Parameters
 
 **For close position or set TP/SL:**
-> Please provide the order ID:
-> - orderId (required): the copy trade order number
+> Please provide the position/order ID:
+> - positionId (required): the copy trade order/position ID
 
 **For set TP/SL additionally:**
-> Please provide the TP/SL prices (at least one required):
-> - takeProfit: take profit trigger price
-> - stopLoss: stop loss trigger price
+> Please provide the TP/SL mark prices (at least one required):
+> - takeProfitMarkPrice: take profit mark price
+> - stopLossMarkPrice: stop loss mark price
 
 **For set commission rate:**
-> Please provide the commission rate (e.g. `0.001` for 0.1%):
-> - commissionRate (required)
+> Please provide the commission rate as a decimal string without `%` (e.g. `0.16` for 16%):
+> - newCommission (required)
 
 **For profit/current orders queries:**
 > Please specify a symbol and/or time range (optional):
@@ -309,20 +312,20 @@ If the user's intent is unclear, present options:
 
 **Close position:**
 > You are about to **close a copy trade position** on **Production Live**:
-> - Order ID: `{orderId}`
+> - Position ID: `{positionId}`
 >
 > Type **CONFIRM** to proceed, or anything else to cancel.
 
 **Set TP/SL:**
 > You are about to **set TP/SL** on **Production Live**:
-> - Order ID: `{orderId}`
-> - Take Profit: `{takeProfit}`
-> - Stop Loss: `{stopLoss}`
+> - Position ID: `{positionId}`
+> - Take Profit Mark Price: `{takeProfitMarkPrice}`
+> - Stop Loss Mark Price: `{stopLossMarkPrice}`
 >
 > Type **CONFIRM** to proceed, or anything else to cancel.
 
 **Set Commission Rate:**
-> You are about to **set your commission rate** to `{commissionRate}` on **Production Live**.
+> You are about to **set your commission rate** to `{newCommission}` on **Production Live**.
 >
 > Type **CONFIRM** to proceed, or anything else to cancel.
 

@@ -13,12 +13,12 @@ Public market data for BingX spot trading. No authentication required.
 |----------|--------|-------------|----------|----------|----------------|
 | `/openApi/spot/v1/common/symbols` | GET | Spot trading symbol specifications | None | symbol | No |
 | `/openApi/spot/v1/market/depth` | GET | Order book bids & asks | symbol | limit | No |
-| `/openApi/spot/v2/market/depth` | GET | Aggregated order book (with precision) | symbol, depth, type | None | No |
+| `/openApi/spot/v2/market/depth` | GET | Aggregated order book (with precision) | symbol | limit, type | No |
 | `/openApi/spot/v1/market/trades` | GET | Recent public trades | symbol | limit | No |
-| `/openApi/spot/v2/market/kline` | GET | OHLCV candlestick data | symbol, interval | startTime, endTime, limit | No |
+| `/openApi/spot/v2/market/kline` | GET | OHLCV candlestick data | symbol, interval | startTime, endTime, limit, isRawData, timeZone | No |
 | `/openApi/spot/v1/ticker/24hr` | GET | 24h price change statistics | None | symbol | No |
-| `/openApi/spot/v2/ticker/price` | GET | Latest price ticker | symbol | None | No |
-| `/openApi/spot/v1/ticker/bookTicker` | GET | Best bid/ask price & qty | symbol | None | No |
+| `/openApi/spot/v2/ticker/price` | GET | Latest price ticker | None | symbol | No |
+| `/openApi/spot/v1/ticker/bookTicker` | GET | Best bid/ask price & qty | None | symbol | No |
 | `/openApi/market/his/v1/kline` | GET | Historical kline data | symbol, interval | startTime, endTime, limit | No |
 | `/openApi/market/his/v1/trade` | GET | Historical trade lookup | symbol | limit, fromId | No |
 
@@ -122,7 +122,7 @@ const ticker = await fetchSpotMarket("/openApi/spot/v1/ticker/24hr", {
 const price = await fetchSpotMarket("/openApi/spot/v2/ticker/price", {
   symbol: "BTC-USDT",
 });
-// price[0].trades[0].price
+// price[0].symbol, price[0].timestamp, price[0].price (omit symbol to return all pairs)
 ```
 
 **Order book depth (top 20 levels):**
@@ -194,7 +194,7 @@ When the user's request is vague (e.g. "check spot market" or "look at BTC price
 
 ### When symbol is missing
 
-Applicable endpoints: depth, trades, kline, ticker/price, bookTicker, historical kline, historical trades
+Applicable endpoints: depth, trades, kline, historical kline, historical trades
 
 > Please select a trading pair (or type another):
 > - BTC-USDT
@@ -224,4 +224,4 @@ If the trading pair can be inferred from context (e.g. "BTC market today" or "Et
 
 ### Endpoints where symbol is optional
 
-symbol is optional for ticker/24hr (returns all trading pairs if omitted). bookTicker and price ticker require symbol. If the user does not specify a trading pair for ticker/24hr, query all pairs and inform the user; if a trading pair is specified, query only that pair.
+`symbol` is optional for `ticker/24hr`, `ticker/price`, `ticker/bookTicker`, and `common/symbols` (omitting `symbol` returns all trading pairs). If the user does not specify a trading pair for these endpoints, query all pairs and inform the user; if a trading pair is specified, query only that pair.

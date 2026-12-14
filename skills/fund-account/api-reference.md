@@ -67,15 +67,17 @@ Returns the USDT-equivalent balance for each account type held by the user.
 
 **AccountType enum values:**
 
+> **Important:** The backend `ApiAccountTypeEnum` literally spells **`sopt`** (not `spot`) and **`eran`** (not `earn`). Passing `spot` or `earn` throws a validation error. Response `data` is a direct array (not paginated).
+
 | Value | Description |
 |-------|-------------|
-| `sopt` | Spot / Fund account |
+| `sopt` | Spot / Fund account (literal spelling) |
 | `stdFutures` | Standard futures account |
 | `coinMPerp` | Coin-margined perpetual account |
 | `USDTMPerp` | USDT-margined perpetual account |
 | `copyTrading` | Copy trading account |
 | `grid` | Grid trading account |
-| `eran` | Wealth management account |
+| `eran` | Wealth management account (literal spelling) |
 | `c2c` | C2C account |
 
 **Response `data`:**
@@ -129,21 +131,26 @@ Transfers an asset between the user's own accounts (e.g., Fund → Spot, Fund �
 | `stdFutures` | Standard Contract Account |
 | `coinMPerp` | Coin-Margined Perpetual Account |
 | `USDTMPerp` | USDT-Margined Perpetual Account |
-| `PFUTURES_SFUTURES` | Perpetual Futures → Standard Contract |
 
 **Response `data`:**
 
+> **Important:** Standard `{ code, timestamp, data }` envelope. Even when top-level `code === 0`, inspect `data.transferErrorMsg` — a downstream transfer failure may return `code = 0` with a non-empty `transferErrorMsg`.
+
 | Field | Type | Description |
 |-------|------|-------------|
-| `tranId` | string | Transaction ID of the completed transfer |
+| `tranId` | string | Transaction ID of the transfer |
+| `transferId` | string | Transfer record ID |
+| `transferErrorMsg` | string | Downstream error message if transfer failed (empty when succeeded) |
 
 **Example response:**
 ```json
 {
   "code": 0,
-  "msg": "",
+  "timestamp": 1700000000000,
   "data": {
-    "tranId": "8374927364827"
+    "tranId": "8374927364827",
+    "transferId": "8374927364827",
+    "transferErrorMsg": ""
   }
 }
 ```
@@ -171,14 +178,16 @@ Returns historical asset transfer records. Query by `type` or `tranId` (at least
 | `current` | integer | No | Page index, default `1` |
 | `size` | integer | No | Page size, default `10`, max `100` |
 
-**Response `data`:**
+> **Non-standard Response Format:** This endpoint returns a bare `{ "total": ..., "rows": [...] }` JSON object directly at the top level — **NOT** wrapped in `{ code, msg, data }`.
+
+**Response:**
 
 | Field | Type | Description |
 |-------|------|-------------|
 | `total` | integer | Total number of matching records |
 | `rows` | array | List of transfer records |
 | `rows[].asset` | string | Coin name |
-| `rows[].amount` | string | Transfer amount |
+| `rows[].amount` | string | Transfer amount (string decimal) |
 | `rows[].type` | string | Transfer direction |
 | `rows[].status` | string | Transfer status (e.g., `CONFIRMED`) |
 | `rows[].tranId` | integer | Transaction ID |
@@ -187,21 +196,17 @@ Returns historical asset transfer records. Query by `type` or `tranId` (at least
 **Example response:**
 ```json
 {
-  "code": 0,
-  "msg": "",
-  "data": {
-    "total": 2,
-    "rows": [
-      {
-        "asset": "USDT",
-        "amount": "100.00",
-        "type": "FUND_PFUTURES",
-        "status": "CONFIRMED",
-        "tranId": 8374927364827,
-        "timestamp": 1700000000000
-      }
-    ]
-  }
+  "total": 2,
+  "rows": [
+    {
+      "asset": "USDT",
+      "amount": "100.00",
+      "type": "FUND_PFUTURES",
+      "status": "CONFIRMED",
+      "tranId": 8374927364827,
+      "timestamp": 1700000000000
+    }
+  ]
 }
 ```
 

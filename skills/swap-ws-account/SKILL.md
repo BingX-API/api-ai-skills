@@ -20,7 +20,8 @@ After connecting with a valid listenKey, all event types are pushed automaticall
 | `listenKeyExpired` | Listen key has expired | On expiry |
 | `ACCOUNT_UPDATE` | Account balance and position changes | On change |
 | `TRADE_UPDATE` | Order creation, fills, status changes | On change |
-| `ACCOUNT_CONFIG_UPDATE` | Leverage/margin mode changes | On connect (full) + every 5s |
+| `ACCOUNT_CONFIG_UPDATE` | Leverage/margin mode changes | On connect (`SNAPSHOT`) + on change |
+| `ForBiddenMsg` | Account / trading restriction notice | On restriction |
 
 ### Listen Key REST APIs
 

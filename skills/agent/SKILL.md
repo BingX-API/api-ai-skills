@@ -42,24 +42,25 @@ Authenticated read-only endpoints for BingX Agent (affiliate/broker) data. All e
 
 ### Commission Parameters
 
-* **startTime**: Start timestamp in **days** (date string, e.g. `"20240101"`); maximum query window 30 days; sliding range of last 365 days
-* **endTime**: End timestamp in **days** (date string); maximum query window 30 days
+* **startTime**: Start timestamp in **milliseconds** (`Long`, e.g. `1704067200000`); maximum query window 30 days; sliding range of last 365 days
+* **endTime**: End timestamp in **milliseconds** (`Long`); maximum query window 30 days
 * **uid**: Optional — filter by a specific invited user UID
 * **recvWindow**: Request validity window in milliseconds
 
 ### API Commission (Non-Invitation) Parameters
 
 * **commissionBizType**: `81` = Perpetual contract API commission; `82` = Spot trading API commission
-* **startTime**: Start timestamp in **days**; supports data after December 1, 2023
-* **endTime**: End timestamp in **days**; supports data after December 1, 2023
+* **startTime**: Start timestamp in **milliseconds** (`Long`); supports data after December 1, 2023
+* **endTime**: End timestamp in **milliseconds** (`Long`); supports data after December 1, 2023
 * **uid**: Optional — UID of the trading user (non-invitation relationship)
 
 ### Partner Information Parameters
 
-* **startTime**: Start timestamp in **days**; supports last 3 months only
-* **endTime**: End timestamp in **days**; supports last 3 months only
+* **startTime**: Start timestamp in **milliseconds** (`Long`, required); supports last 3 months only
+* **endTime**: End timestamp in **milliseconds** (`Long`, required); supports last 3 months only
 * **uid**: Optional — filter by a specific partner UID
-* **pageSize**: Maximum value 200 for this endpoint
+* **pageIndex**: Page number — required, must be > 0
+* **pageSize**: Page size — required, maximum value 200 for this endpoint
 
 ### Enums
 
@@ -71,7 +72,7 @@ Authenticated read-only endpoints for BingX Agent (affiliate/broker) data. All e
 
 * **pageIndex**: Positive integer, must be > 0
 * **pageSize**: Positive integer, must be > 0; max 100 or 200 depending on endpoint
-* **startTime** / **endTime**: Format varies — milliseconds for invited users, date string `"YYYYMMDD"` for commission/partner endpoints; `endTime` must be ≥ `startTime`; max query window 30 days
+* **startTime** / **endTime**: Unix timestamps in **milliseconds** (`Long`) across all Agent endpoints (`inviteAccountList`, `commissionDataList`, `third/commissionDataList`, `partnerData`, `depositDetailList`, `referralCode`); `endTime` must be ≥ `startTime`; max query window 30 days (92 days for `referralCode`)
 * **uid**: When provided, must be a positive integer
 * **commissionBizType**: Must be `81` (perpetual) or `82` (spot)
 * **lastUid**: When paginating > 10,000 records, pass the last UID from the previous page
@@ -203,14 +204,13 @@ const result = await fetchSigned("prod-live", API_KEY, SECRET, "GET",
 ```typescript
 const result = await fetchSigned("prod-live", API_KEY, SECRET, "GET",
   "/openApi/agent/v2/reward/commissionDataList", {
-    startTime: "20240101",
-    endTime:   "20240131",
+    startTime: 1704067200000,  // milliseconds
+    endTime:   1706745600000,
     pageIndex: 1,
     pageSize:  100,
   }
 );
-// result.list — array of CommissionData per user per day
-// result.total — total records
+// result may be null when no records match; otherwise result.list & result.total
 ```
 
 **Query agent user information for a specific UID:**
@@ -230,8 +230,8 @@ const result = await fetchSigned("prod-live", API_KEY, SECRET, "GET",
 const result = await fetchSigned("prod-live", API_KEY, SECRET, "GET",
   "/openApi/agent/v1/reward/third/commissionDataList", {
     commissionBizType: 81,   // 81=perpetual, 82=spot
-    startTime: "20240101",
-    endTime:   "20240131",
+    startTime: 1704067200000,  // milliseconds
+    endTime:   1706745600000,
     pageIndex: 1,
     pageSize:  100,
   }
@@ -243,8 +243,8 @@ const result = await fetchSigned("prod-live", API_KEY, SECRET, "GET",
 ```typescript
 const result = await fetchSigned("prod-live", API_KEY, SECRET, "GET",
   "/openApi/agent/v1/asset/partnerData", {
-    startTime: 20240101,   // days
-    endTime:   20240131,
+    startTime: 1704067200000,  // milliseconds
+    endTime:   1706745600000,
     pageIndex: 1,
     pageSize:  200,
   }
@@ -279,11 +279,11 @@ If the user's intent is unclear, present options:
 
 ### Step 2 — Collect Time Range (if applicable)
 
-For commission and partner endpoints:
+For commission and partner endpoints (timestamps in milliseconds):
 
-> Please specify a date range (max 30 days window):
-> - Start date (e.g., 20240101)
-> - End date (e.g., 20240131)
+> Please specify a time range (max 30 days window, Unix ms):
+> - Start time (Unix ms, e.g., `1704067200000`)
+> - End time (Unix ms, e.g., `1706745600000`)
 
 For invited users list, timestamps are in milliseconds:
 

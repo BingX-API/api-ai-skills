@@ -57,6 +57,7 @@ Returns current order book bids and asks for a trading pair.
 | `bids` | `[string, string][]` | `[price, quantity]` pairs, best bid first |
 | `asks` | `[string, string][]` | `[price, quantity]` pairs, best ask first |
 | `ts` | integer | Timestamp (ms) |
+| `lastUpdateId` | integer | Order book snapshot sequence ID |
 
 ---
 
@@ -64,7 +65,7 @@ Returns current order book bids and asks for a trading pair.
 
 `GET /openApi/spot/v2/market/depth`
 
-Rate limit: 1/s per IP.
+Rate limit: 500/10s per IP.
 
 Returns an aggregated order book with configurable price precision. Note: this endpoint uses underscore symbol format (e.g. `BTC_USDT`).
 
@@ -73,8 +74,8 @@ Returns an aggregated order book with configurable price precision. Note: this e
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
 | `symbol` | string | Yes | Trading pair in underscore format, e.g. `BTC_USDT` |
-| `depth` | integer | Yes | Number of depth levels to return |
-| `type` | string | Yes | Precision type: `step0` (highest precision) through `step5` (lowest) |
+| `limit` | integer | No | Number of depth levels to return (optional, default `20`, max `1000`) |
+| `type` | string | No | Precision type: `step0` (highest precision) through `step5` (lowest) |
 
 **Response `data`:**
 
@@ -83,6 +84,7 @@ Returns an aggregated order book with configurable price precision. Note: this e
 | `bids` | `[string, string][]` | `[price, quantity]` pairs, best bid first |
 | `asks` | `[string, string][]` | `[price, quantity]` pairs, best ask first |
 | `ts` | integer | Timestamp (ms) |
+| `lastUpdateId` | integer | Order book snapshot sequence ID |
 
 ---
 
@@ -117,7 +119,7 @@ Returns the most recent public trades for a symbol.
 
 `GET /openApi/spot/v2/market/kline`
 
-Rate limit: 1/s per IP.
+Rate limit: 500/10s per IP.
 
 Returns OHLCV candlestick data for a symbol.
 
@@ -130,6 +132,8 @@ Returns OHLCV candlestick data for a symbol.
 | `startTime` | integer | No | Start timestamp (ms). |
 | `endTime` | integer | No | End timestamp (ms). |
 | `limit` | integer | No | Number of candles. Default `500`. Max `1440`. |
+| `isRawData` | boolean | No | Whether to return raw unadjusted kline data. |
+| `timeZone` | string | No | Time zone offset for daily/weekly candle boundaries (default UTC+0). |
 
 **Valid `interval` values:**
 `1m` `3m` `5m` `15m` `30m` `1h` `2h` `4h` `6h` `8h` `12h` `1d` `3d` `1w` `1M`
@@ -153,7 +157,7 @@ Returns OHLCV candlestick data for a symbol.
 
 `GET /openApi/spot/v1/ticker/24hr`
 
-Rate limit: 1/s per IP.
+Rate limit: 500/10s per IP.
 
 Returns 24-hour rolling window price statistics. Omit `symbol` to get all trading pairs.
 
@@ -168,18 +172,19 @@ Returns 24-hour rolling window price statistics. Omit `symbol` to get all tradin
 | Field | Type | Description |
 |-------|------|-------------|
 | `symbol` | string | Trading pair |
-| `openPrice` | string | Opening price 24h ago |
-| `highPrice` | string | Highest price in 24h |
-| `lowPrice` | string | Lowest price in 24h |
-| `lastPrice` | string | Latest trade price |
-| `volume` | string | Base asset volume in 24h |
-| `quoteVolume` | string | Quote asset volume in 24h |
+| `openPrice` | float | Opening price 24h ago |
+| `highPrice` | float | Highest price in 24h |
+| `lowPrice` | float | Lowest price in 24h |
+| `lastPrice` | float | Latest trade price |
+| `volume` | float | Base asset volume in 24h |
+| `quoteVolume` | float | Quote asset volume in 24h |
 | `openTime` | integer | Start of 24h window (ms) |
 | `closeTime` | integer | End of 24h window (ms) |
 | `bidPrice` | float | Current best bid price |
 | `bidQty` | float | Current best bid quantity |
 | `askPrice` | float | Current best ask price |
 | `askQty` | float | Current best ask quantity |
+| `priceChange` | string | Absolute price change over 24h |
 | `priceChangePercent` | string | Price change percentage over 24h |
 
 ---
@@ -188,33 +193,23 @@ Returns 24-hour rolling window price statistics. Omit `symbol` to get all tradin
 
 `GET /openApi/spot/v2/ticker/price`
 
-Rate limit: 1/s per IP.
+Rate limit: 500/10s per IP.
 
-Returns the latest price trades for a symbol.
+Returns the latest price (`TradePriceV2Vo`) for a symbol or all symbols.
 
 **Parameters:**
 
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
-| `symbol` | string | Yes | Trading pair, e.g. `BTC-USDT` |
+| `symbol` | string | No | Trading pair, e.g. `BTC-USDT`. Omit to query all symbols. |
 
-**Response `data` — array of symbol objects, each containing:**
+**Response `data` — array of V2 price ticker objects:**
 
 | Field | Type | Description |
 |-------|------|-------------|
 | `symbol` | string | Trading pair |
-| `trades` | array | Array of trade items (see below) |
-
-**Trade item fields:**
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `timestamp` | integer | Trade timestamp (ms) |
-| `tradeId` | string | Trade ID |
-| `price` | string | Trade price |
-| `amount` | string | Trade amount |
-| `type` | integer | Trade type: `1` = buy, `2` = sell |
-| `volume` | string | Trade volume |
+| `timestamp` | integer | Latest price timestamp (ms) |
+| `price` | string | Latest trade price |
 
 ---
 
@@ -222,15 +217,15 @@ Returns the latest price trades for a symbol.
 
 `GET /openApi/spot/v1/ticker/bookTicker`
 
-Rate limit: 1/s per IP.
+Rate limit: 500/10s per IP.
 
-Returns the best (top-of-book) bid and ask price and quantity for a symbol.
+Returns the best (top-of-book) bid and ask price and quantity for a symbol or all symbols.
 
 **Parameters:**
 
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
-| `symbol` | string | Yes | Trading pair, e.g. `BTC-USDT` |
+| `symbol` | string | No | Trading pair, e.g. `BTC-USDT`. Omit to query all symbols. |
 
 **Response `data` — array of order book ticker objects:**
 
@@ -252,7 +247,7 @@ Returns the best (top-of-book) bid and ask price and quantity for a symbol.
 
 Rate limit: 1/s per IP.
 
-Returns historical candlestick data (can go further back than the standard kline endpoint).
+Returns historical candlestick data (available starting from `2024-01-01`).
 
 **Parameters:**
 
@@ -262,7 +257,7 @@ Returns historical candlestick data (can go further back than the standard kline
 | `interval` | string | Yes | Candle interval. Same values as Klines (§5). |
 | `startTime` | integer | No | Start timestamp (ms). |
 | `endTime` | integer | No | End timestamp (ms). |
-| `limit` | integer | No | Default value: 500 Maximum value: 500 |
+| `limit` | integer | No | Number of candles. Default `500`. Max `1000`. |
 
 **Response `data` — array of candles (same format as Klines §5):**
 
@@ -292,7 +287,7 @@ Returns older historical public trades (further back than Recent Trades endpoint
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
 | `symbol` | string | Yes | Trading pair, e.g. `BTC-USDT` |
-| `limit` | integer | No | Number of trades. Default `100`. Max `500`. |
+| `limit` | integer | No | Number of trades. Default `500`. Max `1000`. |
 | `fromId` | string | No | The last recorded trade ID to fetch from. |
 
 **Response `data` — array of historical trade objects:**

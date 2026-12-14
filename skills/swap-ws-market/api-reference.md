@@ -7,6 +7,7 @@
 - All messages are GZIP compressed; client must decompress before parsing
 - Server sends `Ping`; client must reply `Pong` to keep connection alive
 - No authentication required for market data streams
+- Maximum **240** concurrent WebSocket connections per IP
 
 ---
 
@@ -240,6 +241,7 @@ Example: `BTC-USDT@ticker`
 | dataType | `BTC-USDT@ticker` |
 | data.s | Symbol |
 | data.c | Latest price |
+| data.L | Latest trade base-asset quantity |
 | data.h | 24h high |
 | data.l | 24h low |
 | data.v | 24h volume |
@@ -250,7 +252,7 @@ Example: `BTC-USDT@ticker`
 
 ## Subscribe to Latest Price Changes
 
-Real-time push of latest trade price.
+Throttled push of latest trade price (pushed every `300ms`).
 
 ### dataType Format
 
@@ -292,7 +294,7 @@ This channel uses `data.E`, not `data.T`. Do not copy timestamp field names from
 
 ## Subscribe to Latest Mark Price Changes
 
-Real-time push of mark price.
+Throttled push of mark price (pushed every `1000ms`).
 
 ### dataType Format
 
@@ -331,7 +333,7 @@ Example: `BTC-USDT@markPrice`
 
 ## Subscribe to Book Ticker Streams
 
-Push every 200ms. Best bid and ask price/quantity.
+Push every `300ms`. Best bid and ask price/quantity.
 
 ### dataType Format
 

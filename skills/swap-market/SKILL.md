@@ -15,9 +15,9 @@ Public market data for BingX perpetual futures. No API key or HMAC signature is 
 | `/openApi/swap/v1/tradingRules` | GET | Trading rules and specifications | timestamp, symbol | recvWindow |
 | `/openApi/swap/v2/quote/depth` | GET | Order book bids & asks | symbol | limit, timestamp, recvWindow |
 | `/openApi/swap/v2/quote/trades` | GET | Recent public trades | symbol | limit, timestamp, recvWindow |
-| `/openApi/swap/v1/market/historicalTrades` | GET | Historical trade lookup | timestamp | symbol, limit, fromId, recvWindow |
+| `/openApi/swap/v1/market/historicalTrades` | GET | Historical trade lookup | timestamp, symbol | limit, fromId, recvWindow |
 | `/openApi/swap/v2/quote/premiumIndex` | GET | Mark price and funding rate | None | symbol, timestamp, recvWindow |
-| `/openApi/swap/v2/quote/fundingRate` | GET | Historical settled funding rates | None | symbol, startTime, endTime, limit, timestamp, recvWindow |
+| `/openApi/swap/v2/quote/fundingRate` | GET | Historical settled funding rates | symbol | startTime, endTime, limit, timestamp, recvWindow |
 | `/openApi/swap/v3/quote/klines` | GET | OHLCV candlestick data | symbol, interval | startTime, endTime, limit, timestamp, recvWindow |
 | `/openApi/swap/v1/market/markPriceKlines` | GET | Mark price kline data | symbol, interval | startTime, endTime, limit, timestamp, recvWindow |
 | `/openApi/swap/v2/quote/openInterest` | GET | Total open interest | symbol | timestamp, recvWindow |
@@ -237,7 +237,7 @@ When the user's request is vague (e.g. "check the market" or "look at BTC"), fir
 
 ### When symbol is missing
 
-Applicable endpoints: depth, trades, fundingRate, klines, openInterest
+Applicable endpoints: depth, trades, historicalTrades, fundingRate, klines, openInterest
 
 > Please select a trading pair (or type another):
 > - BTC-USDT

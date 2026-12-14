@@ -12,7 +12,7 @@ This skill covers the **trader (signal provider)** side of spot copy trading: se
 
 **Base URLs:** see [`references/base-urls.md`](../references/base-urls.md) | **Authentication:** see [`references/authentication.md`](../references/authentication.md)
 
-> **Note:** Copy Trade Spot endpoints are documented at `https://bingx-api.github.io/docs-v3/#/en/Copy%20Trade/Spot%20Trading/`. Verify the exact paths against the official docs if you encounter unexpected errors.
+> **Note:** Copy Trade Spot endpoints are documented at `https://developers.bingx.com/api-docs/en?view=docs&id=copyTrading-v1-spot-trader-sellOrder-post`. Verify the exact paths against the official docs if you encounter unexpected errors.
 
 ---
 
@@ -39,15 +39,16 @@ This skill covers the **trader (signal provider)** side of spot copy trading: se
 
 * **startTime**: Start timestamp in **milliseconds** (optional)
 * **endTime**: End timestamp in **milliseconds** (optional)
-* **pageIndex**: Page number — must be greater than 0 (optional, default 1)
-* **pageSize**: Number of records per page (optional, default varies by endpoint)
+* **pageIndex**: Page number (optional; `profitDetail` and `historyOrder` default to `0` when omitted)
+* **pageSize**: Number of records per page (optional; default `100`, max `100`)
+* **daySize**: Lookback window in days for `traderDetail` (optional; default `30`, supported values: `7`, `30`, `90`, `180`)
 * **recvWindow**: Request validity window in milliseconds (optional)
 
 ### Parameter Validation Rules
 
 * **orderId**: Required for sell operations; must be a valid buy order ID string
-* **pageIndex**: Positive integer, must be > 0
-* **pageSize**: Positive integer, must be > 0
+* **pageIndex**: Non-negative integer (optional)
+* **pageSize**: Positive integer, max 100 (optional)
 * **startTime** / **endTime**: Unix timestamps in milliseconds; `endTime` must be ≥ `startTime`
 * **recvWindow**: Integer, 1–5000 ms (see [Replay Protection](../references/authentication.md#replay-protection))
 * **timestamp**: Unix time in milliseconds; must be within `recvWindow` of server time
