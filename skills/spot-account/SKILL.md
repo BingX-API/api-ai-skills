@@ -42,7 +42,7 @@ Authenticated endpoints for BingX spot trading and account management. All endpo
 * **newClientOrderId**: Custom order ID, 1–40 chars
 * **recvWindow**: Request validity window in milliseconds (max 60000)
 * **orderId**: System order ID (for cancel/query operations)
-* **clientOrderID**: Custom order ID (for cancel/query operations)
+* **clientOrderId**: Custom order ID (for cancel/query operations)
 
 ### Account Parameters
 

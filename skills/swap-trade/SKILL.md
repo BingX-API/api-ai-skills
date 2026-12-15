@@ -49,7 +49,7 @@ Authenticated trading endpoints for BingX perpetual futures. All endpoints requi
 | `/openApi/swap/v1/positionSide/dual` | POST | Set position mode | Yes |
 | `/openApi/swap/v1/trade/assetMode` | GET | Query asset mode (single/multi-asset) | Yes |
 | `/openApi/swap/v1/trade/assetMode` | POST | Set asset mode (single/multi-asset) | Yes |
-| `/openApi/swap/v1/trade/multiAssetsRules` | GET | Query multi-asset margin rules | Yes |
+| `/openApi/swap/v1/trade/multiAssetsRules` | GET | Query multi-asset margin rules (production only) | No |
 | `/openApi/swap/v1/user/marginAssets` | GET | Query margin assets for multi-asset mode | Yes |
 | `/openApi/swap/v1/trade/autoAddMargin` | POST | Set auto-add margin for position | Yes |
 | `/openApi/swap/v1/trade/reverse` | POST | Reverse position (one-click flip) | Yes |
@@ -76,7 +76,7 @@ Authenticated trading endpoints for BingX perpetual futures. All endpoints requi
 * **recvWindow**: Request validity window in milliseconds (max 60000)
 * **orderId**: System order ID (for cancel/query operations)
 * **workingType**: Price source used to trigger conditional orders — `MARK_PRICE` (mark price, default) or `CONTRACT_PRICE` (last traded price)
-* **stopGuaranteed**: `true` | `false` — Whether stop-loss execution is guaranteed; guaranteed stops may incur an additional fee
+* **stopGuaranteed**: `"true"` | `"false"` | `"cutfee"` (string) — Whether stop-loss execution is guaranteed; guaranteed stops may incur an additional fee
 * **closePosition**: `true` | `false` — When the trigger fires, close the **entire** position quantity. Supported only for `STOP_MARKET` and `TAKE_PROFIT_MARKET`; `quantity` and `stopPrice` remain mandatory. Do not combine it with `reduceOnly`.
 * **reduceOnly**: `true` | `false` — Order can only reduce (never increase) position size. Do not send this parameter in Hedge Mode.
 * **activationPrice**: Activation price for `TRAILING_STOP_MARKET` orders (optional; defaults to current market price when omitted)
@@ -128,14 +128,14 @@ When attaching `stopLoss` or `takeProfit` to a `MARKET` or `LIMIT` order:
     "stopPrice": 29000,          // required: trigger price
     "price": 28900,              // required only for type "STOP" (limit execution price)
     "workingType": "MARK_PRICE", // "MARK_PRICE" or "CONTRACT_PRICE"
-    "stopGuaranteed": false      // true = guaranteed execution (extra fee may apply)
+    "stopGuaranteed": "false"    // string: "true", "false", or "cutfee" (extra fee may apply)
   },
   "takeProfit": {
     "type": "TAKE_PROFIT_MARKET",  // "TAKE_PROFIT_MARKET" or "TAKE_PROFIT"
     "stopPrice": 35000,            // required: trigger price
     "price": 35100,                // required only for type "TAKE_PROFIT" (limit execution price)
     "workingType": "MARK_PRICE",
-    "stopGuaranteed": false
+    "stopGuaranteed": "false"
   }
 }
 ```
@@ -223,9 +223,15 @@ function normalizeAttachedOrder(
       nested.workingType !== "CONTRACT_PRICE") {
     throw new Error(`${key}.workingType is invalid`);
   }
-  if (nested.stopGuaranteed !== undefined &&
-      typeof nested.stopGuaranteed !== "boolean") {
-    throw new Error(`${key}.stopGuaranteed must be a boolean`);
+  if (nested.stopGuaranteed !== undefined) {
+    if (typeof nested.stopGuaranteed === "boolean") {
+      nested.stopGuaranteed = String(nested.stopGuaranteed);
+    }
+    if (nested.stopGuaranteed !== "true" &&
+        nested.stopGuaranteed !== "false" &&
+        nested.stopGuaranteed !== "cutfee") {
+      throw new Error(`${key}.stopGuaranteed must be "true", "false", or "cutfee"`);
+    }
   }
   return JSON.stringify(nested);
 }

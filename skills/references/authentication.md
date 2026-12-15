@@ -261,9 +261,15 @@ function normalizeAttachedOrder(
       nested.workingType !== "CONTRACT_PRICE") {
     throw new Error(`${key}.workingType is invalid`);
   }
-  if (nested.stopGuaranteed !== undefined &&
-      typeof nested.stopGuaranteed !== "boolean") {
-    throw new Error(`${key}.stopGuaranteed must be a boolean`);
+  if (nested.stopGuaranteed !== undefined) {
+    if (typeof nested.stopGuaranteed === "boolean") {
+      nested.stopGuaranteed = String(nested.stopGuaranteed);
+    }
+    if (nested.stopGuaranteed !== "true" &&
+        nested.stopGuaranteed !== "false" &&
+        nested.stopGuaranteed !== "cutfee") {
+      throw new Error(`${key}.stopGuaranteed must be "true", "false", or "cutfee"`);
+    }
   }
   return JSON.stringify(nested);
 }

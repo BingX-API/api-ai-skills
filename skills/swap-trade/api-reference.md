@@ -60,7 +60,7 @@ On `110206`, stop resubmitting the rejected order. Ask the user which open order
   "stopPrice": 29000,          // Trigger price (required)
   "price": 28900,              // Limit execution price (required when type is "STOP" or "TAKE_PROFIT")
   "workingType": "MARK_PRICE", // Trigger price source: "MARK_PRICE" or "CONTRACT_PRICE"
-  "stopGuaranteed": false      // Whether to guarantee fill
+  "stopGuaranteed": "false"    // String ("true" | "false" | "cutfee"); do not send JSON bool
 }
 ```
 
@@ -231,20 +231,20 @@ Rate limit: 5/s per UID.
 
 Rate limit: 1/s per UID.
 
-Starts or stops a countdown timer. When the timer expires, all open orders are automatically cancelled. Useful to prevent orders from lingering after a network disconnection.
+Starts or stops a countdown timer. When the timer expires, all open orders are automatically cancelled. Useful to prevent orders from lingering after a network disconnection. **Production only** (unavailable on VST demo).
 
 **Parameters:**
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `type` | string | Yes | Request type: ACTIVATE-Activate, CLOSE-Close |
-| `timeOut` | int | Yes | Countdown duration (seconds), range 10–120 |
+| `timeOut` | int | No | Countdown duration (seconds), range 10–120; required when `type=ACTIVATE` |
 
 **Response `data`:**
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `triggerTime` | int | Timestamp (ms) when auto-cancel will trigger; returns `0` when `CLOSE` |
+| `triggerTime` | int | Unix timestamp (seconds) when auto-cancel will trigger; returns `0` when `CLOSE` |
 | `status` | string | Operation result: `ACTIVATED`, `CLOSED`, or `FAILED` |
 | `note` | string | Additional information |
 
@@ -617,9 +617,9 @@ Modifies the quantity of an existing open order. The order must still be open (`
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `symbol` | string | Yes | Trading pair, e.g. `BTC-USDT` |
-| `orderId` | string | Yes | System order ID (at least one of `orderId` or `clientOrderId` required) |
-| `clientOrderId` | string | Yes | Custom order ID (at least one of `orderId` or `clientOrderId` required) |
-| `quantity` | float | Yes | New order quantity after amendment |
+| `orderId` | int64 | No | System order ID (at least one of `orderId` or `clientOrderId` required) |
+| `clientOrderId` | string | No | Custom order ID (at least one of `orderId` or `clientOrderId` required) |
+| `quantity` | float | Yes | New order quantity after amendment (currently only supports reducing quantity) |
 
 **Response `data`:**
 
@@ -653,8 +653,8 @@ Atomic operation: cancels an existing open order and immediately submits a new o
 | `quantity` | float | No | Order quantity in contract coin units. Mandatory for `STOP_MARKET` and `TAKE_PROFIT_MARKET` even when `closePosition=true`. |
 | `price` | float | No | Price, represents the trailing stop distance in TRAILING_STOP_MARKET and TRAILING_TP_SL |
 | `cancelReplaceMode` | string | Yes | STOP_ON_FAILURE: If the order cancellation fails, the replacement order will not continue. ALLOW_FAILURE: Regardless of whether the cancellation succeeds or not, a new order is placed. |
-| `cancelRestrictions` | string | No | ONLY_NEW: If the order status is NEW, the cancellation will succeed. ONLY_PENDING: If the order status is PENDING, the cancellation will succeed. ONLY_PARTIALLY_FILLED: Restrict cancellation to a partially filled order (`PARTIALLYFILLED` in REST order responses). Keep the request enum `ONLY_PARTIALLY_FILLED` unchanged. |
-| `reduceOnly` | string | No | `true` or `false`; defaults to `false` in One-way Mode. Do not send this parameter in Hedge Mode. |
+| `cancelRestriction` | string | No | ONLY_NEW: If the order status is NEW, the cancellation will succeed. ONLY_PENDING: If the order status is PENDING, the cancellation will succeed. ONLY_PARTIALLY_FILLED: Restrict cancellation to a partially filled order (`PARTIALLYFILLED` in REST order responses). Keep the request enum `ONLY_PARTIALLY_FILLED` unchanged. |
+| `reduceOnly` | boolean | No | `true` or `false`; defaults to `false` in One-way Mode. Do not send this parameter in Hedge Mode. |
 | `stopPrice` | float64 | No | Trigger price (for stop/take-profit types) |
 | `priceRate` | float64 | No | For type: TRAILING_STOP_MARKET or TRAILING_TP_SL ; Maximum: 1 |
 | `workingType` | string | No | Trigger price source: `MARK_PRICE` (default) or `CONTRACT_PRICE` |
@@ -893,7 +893,7 @@ Switch between single-asset mode and multi-assets mode. Cannot switch when there
 
 Rate limit: Not verified; do not infer a request rate from an IP group identifier.
 
-Query multi-assets mode rules including supported margin assets and their discount rates.
+Query multi-assets mode rules including supported margin assets and their discount rates. Public route (no signature required); **production only** (unavailable on VST demo).
 
 **Parameters:** No additional parameters beyond [common parameters](#common-parameters).
 
@@ -1074,7 +1074,7 @@ Enable or disable automatic margin addition for a position in hedge mode.
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `symbol` | string | Yes | Trading pair, e.g. BTC-USDT |
-| `positionId` | int64 | Yes | Position ID |
+| `positionId` | string | Yes | Position ID |
 | `functionSwitch` | string | Yes | `true` to enable, `false` to disable |
 | `amount` | string | Yes | Margin amount in USDT (required by backend) |
 
@@ -1082,7 +1082,10 @@ Enable or disable automatic margin addition for a position in hedge mode.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `success` | boolean | Whether the operation succeeded |
+| `symbol` | string | Trading pair |
+| `positionId` | string | Position ID |
+| `amount` | string | Max auto-add margin amount |
+| `functionSwitch` | string | Switch state (`true` or `false`) |
 
 ---
 
@@ -1157,10 +1160,10 @@ Futures-specific error codes:
 | `101204` | Insufficient margin to place the order. Add margin, lower leverage, or reduce order size. |
 | `101206` | Account available balance is insufficient. Add funds and retry. |
 | `101211` | Order price exceeds the allowed range (too high or too low). Adjust the price. |
-| `101400` | Order parameter validation failed — amount below minimum, TP/SL price mismatch, duplicate clientOrderID, or pair suspended. |
+| `101400` | Order parameter validation failed — amount below minimum, TP/SL price mismatch, duplicate clientOrderId, or pair suspended. |
 | `101415` | This trading pair is suspended from opening positions or trading. Check announcements. |
 | `101419` | Pending orders reached the upper limit. Cancel some pending orders first. |
-| `101481` | The clientOrderID has already been used. Use a unique clientOrderID for each new order. |
+| `101481` | The clientOrderId has already been used. Use a unique clientOrderId for each new order. |
 | `101487` | Account has not activated or signed the required trading agreement / feature permission. |
 | `103200` | Price / quotation service temporarily unavailable. Retryable with backoff. |
 | `104103` | Cannot switch position mode while positions or pending orders exist. Close all first. |

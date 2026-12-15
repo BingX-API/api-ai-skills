@@ -33,10 +33,10 @@ Returns balance, equity, margin, and PnL summary for the perpetual futures accou
 | `balance` | string | Total wallet balance |
 | `equity` | string | Net equity (balance + unrealized PnL) |
 | `unrealizedProfit` | string | Total unrealized profit and loss |
-| `realisedProfit` | string | Total realized profit and loss |
+| `realizedProfit` | string | Total realized profit and loss |
 | `availableMargin` | string | Available margin for new orders |
 | `usedMargin` | string | Margin currently in use |
-| `freezedMargin` | string | Frozen/reserved margin |
+| `frozenMargin` | string | Frozen/reserved margin |
 
 **Example response:**
 
@@ -51,10 +51,10 @@ Returns balance, equity, margin, and PnL summary for the perpetual futures accou
       "balance": "194.8212",
       "equity": "196.7431",
       "unrealizedProfit": "1.9219",
-      "realisedProfit": "-109.2504",
+      "realizedProfit": "-109.2504",
       "availableMargin": "193.7609",
       "usedMargin": "1.0602",
-      "freezedMargin": "0.0000"
+      "frozenMargin": "0.0000"
     }
   ]
 }
@@ -293,10 +293,10 @@ Futures-specific error codes:
 | `101204` | Insufficient margin to place the order. Add margin, lower leverage, or reduce order size. |
 | `101206` | Account available balance is insufficient. Add funds and retry. |
 | `101211` | Order price exceeds the allowed range (too high or too low). Adjust the price. |
-| `101400` | Order parameter validation failed — amount below minimum, TP/SL price mismatch, duplicate clientOrderID, or pair suspended. |
+| `101400` | Order parameter validation failed — amount below minimum, TP/SL price mismatch, duplicate clientOrderId, or pair suspended. |
 | `101415` | This trading pair is suspended from opening positions or trading. Check announcements. |
 | `101419` | Pending orders reached the upper limit. Cancel some pending orders first. |
-| `101481` | The clientOrderID has already been used. Use a unique clientOrderID for each new order. |
+| `101481` | The clientOrderId has already been used. Use a unique clientOrderId for each new order. |
 | `104103` | Cannot switch position mode while positions or pending orders exist. Close all first. |
 | `109400` | Invalid request parameters — symbol format, missing fields, value range, timestamp, or position mode mismatch. |
 | `109421` | The specified order does not exist — may have been filled, cancelled, or order ID is incorrect. |

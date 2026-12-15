@@ -45,7 +45,7 @@ Rate limit: 10/s per UID.
 | status | string | Order status |
 | type | string | Order type |
 | side | string | Side |
-| clientOrderID | string | Custom order ID |
+| clientOrderId | string | Custom order ID |
 
 ---
 
@@ -81,8 +81,8 @@ Rate limit: 5/s per UID.
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | symbol | string | Yes | Trading pair |
-| orderId | long | No | Order ID (provide either `orderId` or `clientOrderID`) |
-| clientOrderID | string | No | Custom order ID (1–40 chars). Provide either `orderId` or `clientOrderID` |
+| orderId | long | No | Order ID (provide either `orderId` or `clientOrderId`) |
+| clientOrderId | string | No | Custom order ID (1–40 chars). Provide either `orderId` or `clientOrderId` |
 | cancelRestrictions | string | No | Restrict cancellation by status: `NEW` / `PENDING` / `PARTIALLY_FILLED` |
 
 **Response `data`:**
@@ -98,7 +98,7 @@ Rate limit: 5/s per UID.
 | status | string | Order status (after cancellation: `CANCELED`) |
 | type | string | Order type |
 | side | string | Side |
-| clientOrderID | string | Custom order ID |
+| clientOrderId | string | Custom order ID |
 
 > **Compatibility Note:** When the target order does not exist (already filled or cancelled), the server may return error code `100400` in addition to `100404`; inspect `msg` and reconcile order state via the Query Single Order endpoint below.
 
@@ -114,7 +114,7 @@ Rate limit: 2/s per UID.
 |-----------|------|----------|-------------|
 | symbol | string | Yes | Trading pair |
 | orderIds | string | Yes | Order Ids: for example:orderIds=id1,id2,id3 |
-| clientOrderIDs | string | No | Custom order IDs, for example: clientOrderIDs=id1,id2,id3 |
+| clientOrderIds | string | No | Custom order IDs, for example: clientOrderIds=id1,id2,id3 |
 | process | int | No | `0` (default) or `1`. When `process=1`, valid `orderIds` are cancelled partially and invalid ones are returned in `fails` |
 
 **Response `data`:**
@@ -182,7 +182,7 @@ Rate limit: 2/s per UID.
 | price | float64 | No | New order price |
 | stopPrice | string | Conditional | Trigger price; required for `TAKE_STOP_LIMIT`, `TAKE_STOP_MARKET`, `TRIGGER_LIMIT`, `TRIGGER_MARKET` order types |
 | newClientOrderId | string | No | Custom order ID for the new order (1–40 chars: letters, digits, `_`) |
-| cancelClientOrderID | string | No | User-defined client order ID of the order to cancel (1–40 chars) |
+| cancelClientOrderId | string | No | User-defined client order ID of the order to cancel (1–40 chars) |
 | cancelReplaceMode | string | Yes | `STOP_ON_FAILURE` (abort new order if cancel fails) or `ALLOW_FAILURE` (place new order even if cancel fails) |
 
 **Response `data`:**
@@ -207,8 +207,8 @@ Rate limit: 10/s per UID.
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | symbol | string | Yes | Trading pair |
-| orderId | long | No | Order ID (provide either `orderId` or `clientOrderID`) |
-| clientOrderID | string | No | Custom order ID (1–40 chars). Provide either `orderId` or `clientOrderID` |
+| orderId | long | No | Order ID (provide either `orderId` or `clientOrderId`) |
+| clientOrderId | string | No | Custom order ID (1–40 chars). Provide either `orderId` or `clientOrderId` |
 
 **Response `data`:**
 
@@ -228,7 +228,7 @@ Rate limit: 10/s per UID.
 | origQuoteOrderQty | string | Original order amount (quote asset) |
 | fee | string | Fee amount |
 | feeAsset | string | Fee asset |
-| clientOrderID | string | Custom order ID |
+| clientOrderId | string | Custom order ID |
 | stopPrice | string | Trigger price |
 
 ---

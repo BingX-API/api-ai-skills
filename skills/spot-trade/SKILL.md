@@ -50,7 +50,7 @@ Authenticated trading endpoints for BingX spot market. All endpoints require HMA
 * **newClientOrderId**: Custom order ID, 1–40 chars
 * **recvWindow**: Request validity window in milliseconds (max 60000)
 * **orderId**: System order ID (for cancel/query)
-* **clientOrderID**: Custom order ID (for cancel/query)
+* **clientOrderId**: Custom order ID (for cancel/query)
 
 ### Enums
 
@@ -346,7 +346,7 @@ Execute the API call and return the order ID, status, and filled quantity to the
 
 ### Cancel Order Flow
 
-1. Ask for `symbol` and `orderId` (or `clientOrderID`) if not provided.
+1. Ask for `symbol` and `orderId` (or `clientOrderId`) if not provided.
 2. For `prod-live`: ask for **CONFIRM**.
 3. Execute POST `/openApi/spot/v1/trade/cancel`.
 

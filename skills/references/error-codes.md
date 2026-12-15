@@ -48,11 +48,13 @@ Errors related to USDT-M and Coin-M perpetual futures (swap and cswap endpoints)
 
 | Code | Description |
 |------|-------------|
+| `100501` | Coin-M trading system is temporarily busy (retryable). Retry with backoff after reconciling write status. |
 | `101201` | The current position is too large for the requested leverage. Reduce position size before adjusting. |
 | `101202` | Order value is below the contract minimum. Increase the order value; query contract info for the minimum. |
 | `101204` | Insufficient margin to place the order. Add margin, lower leverage, or reduce order size. |
 | `101205` | No position exists to close. Query positions first to confirm a position exists. |
 | `101206` | Account available balance is insufficient. Add funds and retry. |
+| `101208` | Insufficient market liquidity to fill the order. Reduce order size or place a LIMIT order. |
 | `101209` | The maximum position value for the current leverage has been reached. Lower leverage or reduce order size. |
 | `101210` | Account belongs to a restricted region or account status is abnormal. Verify account status or contact support. |
 | `101211` | Order price exceeds the allowed range (too high or too low). Adjust the price to within the allowed range. |
@@ -63,42 +65,54 @@ Errors related to USDT-M and Coin-M perpetual futures (swap and cswap endpoints)
 | `101222` | Current leverage risk is too high. Lower leverage and retry. |
 | `101253` | Insufficient margin (including adjustable margin). Add funds or reduce order notional. |
 | `101290` | A Reduce Only order can only decrease an existing position. Ensure the order does not exceed the current position size. |
-| `101400` | Order parameter validation failed. Possible reasons: order amount or quantity below minimum; TP/SL price does not match position direction; duplicate clientOrderID; trading pair suspended. |
+| `101400` | Order parameter validation failed. Possible reasons: order amount or quantity below minimum; TP/SL price does not match position direction; duplicate clientOrderId; trading pair suspended. |
 | `101412` | Account information has changed. Please refresh and try again. |
 | `101413` | Currently in non-trading hours. Retry during trading hours. |
 | `101414` | Leverage exceeds limit — may exceed maximum for the trading pair, be restricted during certain periods, or non-crypto contracts may not support OpenAPI one-way mode. |
 | `101415` | This trading pair is suspended from opening positions or trading. Check announcements for resumption. |
 | `101419` | Pending orders reached the upper limit. Cancel some pending orders first. |
+| `101425` | The target order does not exist (commonly already filled or canceled when amending/operating). Query open/historical orders to confirm final state. |
+| `101428` | The Guaranteed Stop Loss feature is currently unavailable for this account or symbol. Place a standard Stop Loss order instead. |
 | `101429` | This order exceeds the current position limit. Reduce order size or check the position limit. |
 | `101434` | Trial Fund accounts cannot hold both long and short positions. Close existing position first. |
 | `101460` | For long positions, the order price must be higher than the estimated liquidation price. |
 | `101461` | For short positions, the order price must be lower than the estimated liquidation price. |
 | `101479` | The position is not in Isolated Margin Mode. Switch to Isolated Margin Mode first. |
-| `101481` | The clientOrderID has already been used. Use a unique clientOrderID for each new order. |
+| `101481` | The clientOrderId has already been used. Use a unique clientOrderId for each new order. |
 | `101483` | Advanced identity verification (KYC) is required to use this feature. |
 | `101484` | Account belongs to a restricted region or advanced identity verification is required. |
 | `101485` | The closing order size is below the minimum. Increase the closing size. |
 | `101487` | Account has not activated or signed the required trading agreement / feature permission. |
 | `102201` | Order was canceled because filling it may result in negative account assets. Add margin or reduce order size. |
+| `102202` | Market or close order triggered the matching-engine slippage price protection limit. Split the order size or use a LIMIT order. |
 | `103200` | Price / quotation service temporarily unavailable. Retryable with backoff (query order status first for writes). |
 | `104103` | Cannot switch position mode while positions or pending orders exist. Close all positions and cancel all orders first. |
 | `104108` | One-way position mode does not support separate isolated margin mode. Switch to Hedge mode first. |
+| `104411` | Insufficient available balance in Coin-M perpetual futures account. Add margin in the settlement asset and retry. |
 | `104414` | This feature is not available for copy trading lead traders. Use a non-lead-trader account. |
+| `104423` | Coin-M Stop Loss trigger price violates directional validation (e.g., for short positions, SL trigger price must be higher than Mark Price). Adjust trigger price and retry. |
 | `104424` | Currently in non-trading hours. Retry during trading hours. |
+| `104435` | Coin-M order does not exist (may already be filled/canceled or invalid orderId/clientOrderId). Verify the order identifier. |
+| `104500` | Futures backend system is temporarily busy (retryable). Retry with exponential backoff; for write endpoints, query order status by orderId/clientOrderId before retrying. |
 | `106500` | Downstream RPC or backend service call failed. Retryable with backoff; for writes, reconcile order status first. |
 | `106551` | Internal history/query service temporarily unavailable. Retryable with backoff. |
-| `109201` | The same order number was submitted more than once in a short period. Use a unique clientOrderID. |
+| `109201` | The same order number was submitted more than once in a short period. Use a unique clientOrderId. |
 | `109400` | Invalid request parameters. Common reasons: symbol format error (must end with -USDT or -USDC); missing required parameters (symbol / timestamp / side / type, etc.); parameter value out of allowed range (limit, interval, positionSide, etc.); invalid or skewed timestamp; query time range exceeds limit (e.g. 7 days or 90 days); position mode mismatch (e.g. PositionSide must be BOTH in one-way mode). |
 | `109403` | Request blocked by risk control — rate too high or cancellation rate exceeded. Fix the request and retry after the restriction period. |
+| `109415` | The trading pair is currently paused for trading (commonly TradFi/non-crypto contracts outside market hours). Check active symbols via /openApi/swap/v2/quote/contracts or trading hours via /openApi/swap/v1/quote/tradingSchedule. |
 | `109417` | This trading pair is in pre-launch status and not yet open. Check the contract list for opening time. |
+| `109418` | The contract symbol is currently offline. Check active symbols via /openApi/swap/v2/quote/contracts. |
+| `109419` | This symbol is not supported via Open API. Verify supported contracts via /openApi/swap/v2/quote/contracts. |
 | `109420` | No position exists for the specified symbol. Query position information first. |
 | `109421` | Order lookup failed or its current state is unsupported by the query. Inspect `msg`: Swap `openOrder` also rejects non-`PENDING` records, even when an active conditional order appears in `openOrders`. This code alone does not prove a fill, cancellation, or loss of protection. |
 | `109425` | The trading pair does not exist or is not supported. Call /openApi/swap/v2/quote/contracts to verify. |
 | `109429` | Too many invalid requests in a short period; temporarily restricted. Respect the unblock timestamp in `msg`, fix the root cause, and retry only after cooldown. |
 | `109430` | The account has pending TWAP orders. Wait for or cancel existing TWAP orders first. |
-| `109500` | Internal server error (retryable). For state-changing writes (place/cancel order), query order status by `clientOrderID` / `orderId` before retrying to avoid duplicate execution. |
+| `109500` | Internal server error (retryable). For state-changing writes (place/cancel order), query order status by `clientOrderId` / `orderId` before retrying to avoid duplicate execution. |
+| `109501` | Downstream network or query service temporarily unavailable (retryable). Retry with backoff; for write operations, reconcile order status first. |
 | `109701` | Network request exception. Check your network connection and retry. |
 | `109702` | Internal downstream network or service timeout. Retryable with backoff; reconcile write status before retrying. |
+| `110200` | Conditional/trigger order service is temporarily unavailable (retryable). Retry later after checking existing open orders to avoid duplicates. |
 | `110203` | Available amount for closing is insufficient. Reduce closing quantity or wait for pending orders to fill. |
 | `110206` | TP/SL order count has reached the limit. Cancel open orders that are no longer needed before submitting new orders, subject to user confirmation. For USDT-M only, check `maxNumOrder` in [Trading Rules](../swap-market/api-reference.md#13-trading-rules); do not apply the USDT-M limit to Coin-M. |
 | `110280` | This trading pair is suspended from opening positions. Check announcements for resumption. |
@@ -154,8 +168,191 @@ Errors returned by account management, wallet deposit/withdrawal, sub-account, a
 | Code | Description |
 |------|-------------|
 | `100202` | Insufficient assets. Add funds and retry. |
+| `100208` | Asset transfer is currently in progress. Do not resubmit blindly; check account balance or transfer history later to confirm completion. |
 | `100400` | Invalid request parameters. Common reasons: amount must be greater than 0; main account does not exist; missing required parameter (e.g. uid). |
 | `100403` | The current account is not the main account. This endpoint is restricted to main accounts only. |
+| `100414` | The withdrawal address is not in your address book whitelist. Add and verify the address in your BingX address book first. |
+| `100424` | The specified UID does not exist or has been removed. Verify the UID and retry. |
 | `100437` | Coin does not exist or deposit address query failed. Verify the coin name. |
 | `100450` | The current account information is incorrect (e.g. invalid sub-account UID). |
+| `100453` | The target user is neither your direct nor indirect referee. Verify the invitation relationship before querying agent commission data. |
 | `100500` | System busy. Please retry later. |
+
+---
+
+## Per-Endpoint Common Error Codes
+
+Commonly observed error codes per endpoint (synced with online docs; 176 endpoints mapped, business error codes listed first). General common codes (`100001`, `100004`, `100410`, `100412`, `100413`, `100419`, `100500`, and `100421` on non-Spot endpoints) plus standard HTTP status codes (`400`, `401`, `403`, `404`, `418`, `429`, `500`, `504`) apply as **Common Error Codes (General & HTTP)** across all REST endpoints.
+
+| Method | Endpoint | Common Error Codes |
+|--------|----------|--------------------|
+| `GET` | `/openApi/swap/v3/quote/klines` | `109429`, `109415`, `109418`, `109425`, `109400`, `109500`, `109701`, `100400`, `109419`, `100410` |
+| `GET` | `/openApi/swap/v2/quote/openInterest` | `109415`, `109429`, `109425`, `109418`, `109400`, `109419`, `100410`, `100500` |
+| `GET` | `/openApi/spot/v1/market/depth` | `100204`, `100400`, `100410` |
+| `GET` | `/openApi/swap/v2/quote/premiumIndex` | `109429`, `109415`, `109425`, `109418`, `109400`, `100410` |
+| `GET` | `/openApi/swap/v2/quote/depth` | `109429`, `109415`, `109418`, `109425`, `109400`, `109419`, `100400`, `100410` |
+| `GET` | `/openApi/spot/v1/ticker/24hr` | `100204`, `100400`, `100410` |
+| `GET` | `/openApi/swap/v2/quote/ticker` | `109425`, `109429`, `109415`, `109418`, `109400`, `100400`, `100410` |
+| `GET` | `/openApi/swap/v2/trade/order` | `109421`, `101204`, `109429`, `109400`, `101205`, `101487`, `101253`, `101400`, `101290`, `101414`, `109420`, `109425`, `110206`, `101212`, `110411` |
+| `POST` | `/openApi/swap/v2/trade/order` | `109421`, `101204`, `109429`, `109400`, `101205`, `101487`, `101253`, `101400`, `101290`, `101414`, `109420`, `109425`, `110206`, `101212`, `110411` |
+| `DELETE` | `/openApi/swap/v2/trade/order` | `109421`, `101204`, `109429`, `109400`, `101205`, `101487`, `101253`, `101400`, `101290`, `101414`, `109420`, `109425`, `110206`, `101212`, `110411` |
+| `GET` | `/openApi/spot/v1/market/trades` | `100204`, `100400`, `100410` |
+| `GET` | `/openApi/swap/v2/user/positions` | `109425`, `109400`, `109429`, `109500`, `100421`, `109419`, `100413`, `100410`, `100419`, `100001`, `100412` |
+| `GET` | `/openApi/spot/v2/market/kline` | `100204`, `100400`, `100410` |
+| `GET` | `/openApi/swap/v2/quote/fundingRate` | `109429`, `109415`, `109418`, `109425`, `109400`, `109702`, `109419`, `100410` |
+| `POST` | `/openApi/spot/v1/trade/order` | `100202`, `100400`, `101402`, `100421`, `100441`, `100490`, `100410`, `100413`, `100004`, `100500`, `100419`, `100001` |
+| `GET` | `/openApi/api/v3/asset/transfer` | `100400`, `100410`, `100413`, `100419`, `100001` |
+| `GET` | `/openApi/swap/v2/quote/bookTicker` | `109425`, `109429`, `109418`, `109415`, `109400`, `100410` |
+| `GET` | `/openApi/spot/v1/trade/query` | `100404`, `100400`, `100421`, `100410`, `100413`, `100419`, `100500` |
+| `GET` | `/openApi/swap/v2/quote/trades` | `109429`, `109425`, `109415`, `109418`, `109400`, `100410` |
+| `GET` | `/openApi/swap/v2/trade/leverage` | `109415`, `109400`, `109418`, `109429`, `109425`, `109500`, `101253`, `101201`, `100421`, `106551`, `101219`, `100400`, `100413`, `100410`, `100500` |
+| `POST` | `/openApi/swap/v2/trade/leverage` | `109415`, `109400`, `109418`, `109429`, `109425`, `109500`, `101253`, `101201`, `100421`, `106551`, `101219`, `100400`, `100413`, `100410`, `100500` |
+| `GET` | `/openApi/spot/v1/ticker/bookTicker` | `100204` |
+| `GET` | `/openApi/swap/v2/trade/allFillOrders` | `109400`, `109500`, `109425`, `109429`, `109702`, `100421`, `100400`, `100410`, `100413`, `100419`, `100001` |
+| `GET` | `/openApi/swap/v2/user/income` | `109400`, `109500`, `100421`, `109429`, `109425`, `100410`, `100413`, `100419`, `100001` |
+| `GET` | `/openApi/wallets/v1/capital/config/getall` | `100421`, `100413`, `100419`, `100001`, `100410` |
+| `GET` | `/openApi/spot/v1/account/balance` | `100421`, `100400`, `100413`, `100419`, `100410`, `100001`, `100500`, `100412` |
+| `GET` | `/openApi/swap/v2/trade/openOrders` | `109425`, `109400`, `109500`, `109429`, `100421`, `100410`, `100413`, `100419`, `100001` |
+| `GET` | `/openApi/swap/v2/trade/allOrders` | `109400`, `109425`, `109429`, `109500`, `106551`, `100404`, `100421`, `109501`, `100413`, `100410`, `100001`, `100419`, `100412` |
+| `GET` | `/openApi/spot/v1/trade/openOrders` | `100421`, `100419`, `100413`, `100410`, `100001`, `100500` |
+| `POST` | `/openApi/spot/v1/trade/cancel` | `100400`, `100421`, `100410`, `100500`, `100413`, `100419` |
+| `GET` | `/openApi/swap/v3/user/balance` | `109400`, `109500`, `100421`, `109429`, `100400`, `100413`, `100419`, `100001`, `100412`, `100410` |
+| `POST` | `/openApi/spot/v1/trade/batchOrders` | `100421`, `100202`, `100400`, `100410`, `100500`, `100413` |
+| `GET` | `/openApi/market/his/v1/kline` | `100204`, `100400`, `100410` |
+| `GET` | `/openApi/swap/v2/trade/marginType` | `109415`, `104103`, `109429`, `109425`, `109400`, `109418`, `100421`, `109500`, `101253`, `106551`, `101400`, `100413`, `100410`, `100419`, `100001` |
+| `POST` | `/openApi/swap/v2/trade/marginType` | `109415`, `104103`, `109429`, `109425`, `109400`, `109418`, `100421`, `109500`, `101253`, `106551`, `101400`, `100413`, `100410`, `100419`, `100001` |
+| `GET` | `/openApi/swap/v1/quote/tradingSchedule` | `109419`, `109429`, `109425`, `109500`, `100410` |
+| `GET` | `/openApi/spot/v1/trade/myTrades` | `100400`, `106500`, `100421`, `100410`, `100413`, `100419`, `100001` |
+| `GET` | `/openApi/swap/v2/trade/positionHistory` | `109400`, `109429`, `109425`, `109500`, `106551`, `100421`, `100413` |
+| `POST` | `/openApi/swap/v1/positionSide/dual` | `109400`, `109429`, `100421`, `109500`, `100001`, `100413`, `100419`, `100410`, `100004` |
+| `GET` | `/openApi/swap/v1/positionSide/dual` | `109400`, `109429`, `100421`, `109500`, `100001`, `100413`, `100419`, `100410`, `100004` |
+| `GET` | `/openApi/swap/v1/trade/positionHistory` | `109400`, `109429`, `109500`, `109425`, `106551`, `100421`, `109501`, `109419`, `100413`, `100410`, `100419`, `100001` |
+| `GET` | `/openApi/spot/v2/market/depth` | `100204`, `100400` |
+| `GET` | `/openApi/spot/v1/user/commissionRate` | `100400`, `100413`, `100410`, `100500`, `100419`, `100001` |
+| `GET` | `/openApi/swap/v2/trade/forceOrders` | `109400`, `109702`, `109500`, `109425`, `100413`, `100410` |
+| `GET` | `/openApi/swap/v1/maintMarginRatio` | `109415`, `109425`, `109418`, `109400`, `109429`, `100421`, `100413`, `100410`, `100001`, `100419`, `100412` |
+| `GET` | `/openApi/swap/v2/trade/fillHistory` | `109429`, `109400`, `109500`, `106551`, `109702`, `109425`, `100421`, `100413`, `100419`, `100410`, `100001` |
+| `GET` | `/openApi/contract/v1/allOrders` | `100421`, `100413`, `100419` |
+| `GET` | `/openApi/account/v1/allAccountBalance` | `100421`, `100419`, `100413`, `100500`, `100001` |
+| `POST` | `/openApi/swap/v2/trade/positionMargin` | `101253`, `101479`, `109400`, `100400`, `100413`, `100410` |
+| `GET` | `/openApi/contract/v1/balance` | `100421`, `100413` |
+| `GET` | `/openApi/api/v3/capital/deposit/hisrec` | `100421`, `100419`, `100413`, `100001`, `100410` |
+| `GET` | `/openApi/swap/v2/quote/contracts` | `109415`, `109418`, `109425`, `109429`, `109400`, `100400`, `100410` |
+| `GET` | `/openApi/v1/account/apiPermissions` | `100421`, `100413`, `100419`, `100410`, `100001` |
+| `POST` | `/openApi/spot/v1/trade/cancelOrders` | `100400`, `100421`, `100500`, `100410`, `100413`, `100001` |
+| `GET` | `/openApi/agent/v2/reward/commissionDataList` | `100453`, `100400`, `100421`, `100413`, `100410` |
+| `GET` | `/openApi/swap/v1/market/markPriceKlines` | `109415`, `109429`, `109425`, `109418`, `109400`, `109500`, `109701` |
+| `GET` | `/openApi/swap/v1/market/historicalTrades` | `109400`, `109429`, `109425`, `109415`, `109418` |
+| `GET` | `/openApi/api/v3/capital/withdraw/history` | `100421`, `100419`, `100413`, `100410`, `100001` |
+| `GET` | `/openApi/swap/v1/ticker/price` | `109425`, `109429`, `109418`, `103200`, `109415`, `109400` |
+| `GET` | `/openApi/fund/v1/account/balance` | `100421`, `100410`, `100419`, `100413`, `100001` |
+| `GET` | `/openApi/spot/v2/quote/historicalKlines` | `100204`, `100400` |
+| `GET` | `/openApi/wallets/v1/capital/deposit/address` | `100437`, `100403`, `100410`, `100419`, `100413` |
+| `GET` | `/openApi/api/v3/asset/transferRecord` | `100400`, `100410`, `100413`, `100001` |
+| `GET` | `/openApi/swap/v2/user/commissionRate` | `109400`, `100419`, `100413`, `100410` |
+| `GET` | `/openApi/agent/v1/account/inviteRelationCheck` | `100450`, `100400`, `100410`, `100001`, `100413`, `100419` |
+| `GET` | `/openApi/spot/v2/quote/klines` | `100204`, `100400` |
+| `GET` | `/openApi/swap/v1/tradingRules` | `109400`, `100410` |
+| `POST` | `/openApi/swap/v1/trade/assetMode` | `100421`, `100419`, `100413` |
+| `GET` | `/openApi/swap/v1/trade/assetMode` | `100421`, `100419`, `100413` |
+| `GET` | `/openApi/swap/v1/liquidation/heatmap` | `109400`, `109425`, `109500`, `100410`, `100413` |
+| `DELETE` | `/openApi/swap/v2/trade/allOpenOrders` | `100400`, `109400`, `100421`, `109425`, `100404`, `100410`, `100413`, `100001` |
+| `GET` | `/openApi/spot/v2/quote/ticker` | `100204`, `100410` |
+| `GET` | `/openApi/swap/v1/trade/fullOrder` | `109400`, `109429`, `106551`, `109500`, `109425`, `109501`, `100421`, `100413`, `100001` |
+| `GET` | `/openApi/v1/account/apiRestrictions` | `100001`, `100413`, `100419` |
+| `GET` | `/openApi/spot/v1/trade/historyOrders` | `100400`, `100421`, `100413`, `100419`, `100410`, `100500` |
+| `GET` | `/openApi/cswap/v1/trade/openOrders` | `104414`, `100410`, `100413`, `100419` |
+| `GET` | `/openApi/cswap/v1/trade/orderHistory` | `104414`, `100413`, `100419` |
+| `GET` | `/openApi/contract/v1/allPosition` | `100421`, `100413`, `100419` |
+| `POST` | `/openApi/swap/v1/trade/autoAddMargin` | `101202`, `101479`, `109400`, `101412` |
+| `GET` | `/openApi/cswap/v1/user/positions` | `104414`, `100421`, `100413`, `100419`, `100410` |
+| `GET` | `/openApi/swap/v1/liquidation/levels` | `109400`, `109425`, `100410`, `100413` |
+| `GET` | `/openApi/account/v1/uid` | `100421`, `100424`, `100413`, `100419`, `100001`, `100410` |
+| `GET` | `/openApi/spot/v2/ticker/price` | `100204` |
+| `POST` | `/openApi/swap/v1/trade/closePosition` | `109400`, `101208`, `102201`, `101414`, `102202`, `100410` |
+| `GET` | `/openApi/cswap/v1/user/balance` | `104414`, `100421`, `100413`, `100419`, `100410`, `100001` |
+| `GET` | `/openApi/wallets/v1/capital/innerTransfer/records` | `100403`, `100400`, `100413`, `100001` |
+| `GET` | `/openApi/subAccount/v1/list` | `100400`, `100413` |
+| `GET` | `/openApi/spot/v1/oco/orderList` | `100400`, `100404`, `100413` |
+| `GET` | `/openApi/subAccount/v1/assets` | `100421`, `100400`, `100410`, `100001`, `100413`, `100419` |
+| `POST` | `/openApi/wallets/v1/capital/subAccountInnerTransfer/apply` | `100400`, `100437` |
+| `POST` | `/openApi/cswap/v1/trade/positionMargin` | `104411`, `104414` |
+| `GET` | `/openApi/agent/v1/account/inviteAccountList` | `100400`, `100419`, `100413`, `100410` |
+| `GET` | `/openApi/swap/v1/twap/openOrders` | `109400`, `100410`, `100413` |
+| `GET` | `/openApi/spot/v2/quote/trades` | `100204` |
+| `GET` | `/openApi/cswap/v1/user/commissionRate` | `100410`, `100413` |
+| `GET` | `/openApi/copyTrading/v1/PFutures/traderDetail` | `100400`, `100413` |
+| `POST` | `/openApi/wallets/v1/capital/withdraw/apply` | `100437`, `100400`, `100202`, `100004`, `100413`, `100410` |
+| `POST` | `/openApi/swap/v2/trade/batchOrders` | `101419`, `109403`, `109400`, `109201`, `101400`, `101219`, `100410`, `100001`, `100413` |
+| `DELETE` | `/openApi/swap/v2/trade/batchOrders` | `101419`, `109403`, `109400`, `109201`, `101400`, `101219`, `100410`, `100001`, `100413` |
+| `POST` | `/openApi/user/auth/userDataStream` | `100400`, `100500` |
+| `PUT` | `/openApi/user/auth/userDataStream` | `100400`, `100500` |
+| `DELETE` | `/openApi/user/auth/userDataStream` | `100400`, `100500` |
+| `POST` | `/openApi/swap/v2/trade/order/test` | `109400`, `100400`, `100410`, `100001`, `100004`, `100413`, `100419` |
+| `GET` | `/openApi/wallets/v1/capital/deposit/subHisrec` | `100419`, `100413` |
+| `GET` | `/openApi/api/asset/v1/transfer/supportCoins` | `100400`, `100001`, `100419`, `100413` |
+| `POST` | `/openApi/account/transfer/v1/subAccount/transferAsset` | `100202`, `100413`, `100004` |
+| `POST` | `/openApi/spot/v1/trade/order/cancelReplace` | `100400`, `100202` |
+| `POST` | `/openApi/spot/v1/trade/cancelOpenOrders` | `100500`, `100410`, `100413` |
+| `POST` | `/openApi/api/asset/v1/transfer` | `100400`, `100004` |
+| `GET` | `/openApi/content/v1/announcement` | `109400` |
+| `GET` | `/openApi/swap/v1/liquidation/statistics` | `109400`, `100410`, `100413` |
+| `GET` | `/openApi/agent/v1/asset/depositDetailList` | `100400` |
+| `POST` | `/openApi/swap/v1/trade/cancelReplace` | `109400`, `109429`, `109500`, `100410` |
+| `GET` | `/openApi/agent/v1/asset/partnerData` | `100400` |
+| `GET` | `/openApi/copyTrading/v1/PFutures/profitHistorySummarys` | `100400`, `100413` |
+| `POST` | `/openApi/copyTrading/v1/spot/trader/sellOrder` | `100400`, `100410` |
+| `GET` | `/openApi/spot/v2/quote/bookTicker` | `100204` |
+| `GET` | `/openApi/spot/v1/common/symbols` | `100404`, `100400` |
+| `GET` | `/openApi/spot/v2/quote/depth` | `100204`, `100400` |
+| `GET` | `/openApi/swap/v1/openInterest/history` | `109400`, `100413`, `100410` |
+| `GET` | `/openApi/swap/v2/server/time` | `100404`, `100400` |
+| `GET` | `/openApi/swap/v1/longShortRatio/history` | `109400`, `100413`, `100410` |
+| `GET` | `/openApi/market/his/v1/trade` | `100204`, `100400` |
+| `GET` | `/openApi/spot/v1/oco/openOrderList` | `100400`, `100419`, `100500` |
+| `POST` | `/openApi/account/transfer/v1/subAccount/transferAsset/supportCoins` | `100400`, `100004` |
+| `POST` | `/openApi/cswap/v1/trade/order` | `104423`, `101212`, `101206`, `104411`, `104435`, `104414`, `100500` |
+| `GET` | `/openApi/cswap/v1/trade/leverage` | `100410`, `100413` |
+| `POST` | `/openApi/cswap/v1/trade/leverage` | `100410`, `100413` |
+| `GET` | `/openApi/cswap/v1/trade/orderDetail` | `104435`, `100413` |
+| `POST` | `/openApi/swap/v2/trade/cancelAllAfter` | `109400`, `100413` |
+| `GET` | `/openApi/spot/v2/quote/price` | `100204` |
+| `GET` | `/openApi/swap/v2/trade/openOrder` | `109421`, `109400`, `100413` |
+| `POST` | `/openApi/swap/v1/trade/amend` | `109400`, `109421` |
+| `GET` | `/openApi/account/v1/apiKey/query` | `100400`, `100413` |
+| `POST` | `/openApi/spot/v1/oco/order` | `100400` |
+| `GET` | `/openApi/account/transfer/v1/subAccount/asset/transferHistory` | `100421`, `100400`, `100413` |
+| `POST` | `/openApi/wallets/v1/capital/innerTransfer/apply` | `100400`, `100437`, `100500`, `100413`, `100004` |
+| `GET` | `/openApi/wealth/v1/product/dual-currency/position` | `100400` |
+| `GET` | `/openApi/wallets/v1/capital/subAccount/innerTransfer/records` | `100403`, `100413` |
+| `GET` | `/openApi/agent/v1/reward/third/commissionDataList` | `100400`, `100453` |
+| `GET` | `/openApi/copyTrading/v1/PFutures/profitDetail` | `100400`, `100413` |
+| `GET` | `/openApi/copyTrading/v1/swap/trace/currentTrack` | `100400` |
+| `POST` | `/openApi/swap/v2/trade/closeAllPositions` | `109403`, `109415`, `100413` |
+| `GET` | `/openApi/copyTrading/v1/spot/traderDetail` | `100413` |
+| `POST` | `/openApi/social/v1/swap/signal` | `100413` |
+| `DELETE` | `/openApi/cswap/v1/trade/cancelOrder` | `100413` |
+| `POST` | `/openApi/cswap/v2/trade/order` | `100413` |
+| `GET` | `/openApi/copyTrading/v1/spot/historyOrder` | `100413` |
+| `GET` | `/openApi/swap/v2/user/income/export` | `100413` |
+| `GET` | `/openApi/copyTrading/v1/PFutures/tradingPairs` | `100413` |
+| `POST` | `/openApi/subAccount/v1/apiKey/create` | `100413` |
+| `POST` | `/openApi/subAccount/v1/apiKey/del` | `100400`, `100413` |
+| `GET` | `/openApi/cswap/v1/trade/allFillOrders` | `104435`, `100413` |
+| `POST` | `/openApi/subAccount/v1/apiKey/edit` | `100400`, `100001`, `100413` |
+| `POST` | `/openApi/spot/v1/oco/cancel` | `100400` |
+| `GET` | `/openApi/agent/v1/commissionDataList/referralCode` | `100400` |
+| `GET` | `/openApi/cswap/v1/trade/marginType` | `100413` |
+| `POST` | `/openApi/cswap/v1/trade/marginType` | `100413` |
+| `POST` | `/openApi/cswap/v1/trade/closeAllPositions` | `100413` |
+| `GET` | `/openApi/cswap/v1/trade/forceOrders` | `100413` |
+| `GET` | `/openApi/spot/v2/quote/historicalTrades` | `100204` |
+| `GET` | `/openApi/copyTrading/v1/spot/profitHistorySummarys` | `100413` |
+| `POST` | `/openApi/subAccount/v1/create` | `100400`, `100413` |
+| `GET` | `/openApi/wallets/v1/capital/deposit/riskRecords` | `100413` |
+| `GET` | `/openApi/swap/v1/positionMargin/history` | `109400` |
+| `GET` | `/openApi/swap/v1/user/marginAssets` | `100413` |
+| `GET` | `/openApi/subAccount/v1/allAccountBalance` | `100400` |
+| `GET` | `/openApi/swap/v1/quote/chartSymbols` | `100413` |
+| `POST` | `/openApi/wealth/v1/product/dual-currency/order` | `100413` |
+| `GET` | `/openApi/swap/v1/twap/historyOrders` | `109400` |
