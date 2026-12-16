@@ -135,7 +135,7 @@ Query asset transfer history between accounts.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `type` | ENUM | Yes | Transfer direction (at least one of `type` or `tranId` required) |
+| `type` | ENUM | Yes | Transfer direction (at least one of `type` or `tranId` required): `FUND_SFUTURES`, `SFUTURES_FUND`, `FUND_PFUTURES`, `PFUTURES_FUND`, `SFUTURES_PFUTURES`, `PFUTURES_SFUTURES`, `FUND_COINMPERP`, `COINMPERP_FUND`, `SFUTURES_COINMPERP`, `COINMPERP_SFUTURES`, `PFUTURES_COINMPERP`, `COINMPERP_PFUTURES`, `FUND_SPOT`, `SPOT_FUND`, `SFUTURES_SPOT`, `SPOT_SFUTURES`, `PFUTURES_SPOT`, `SPOT_PFUTURES`, `SPOT_COINMPERP`, `COINMPERP_SPOT` |
 | `tranId` | int | No | transaction ID, (query by type or tranId) |
 | `startTime` | int | No | Starting time1658748648396 |
 | `endTime` | int | No | End time (milliseconds) |
@@ -150,7 +150,7 @@ Query asset transfer history between accounts.
 | Field | Type | Description |
 |-------|------|-------------|
 | `total` | int | Total record count |
-| `rows` | array | Transfer record list |
+| `rows` | array | Transfer record list (descending by `timestamp`, latest first; omitting `startTime` and `endTime` returns latest records without a short lookback cutoff) |
 
 **`rows` entry fields:**
 
@@ -307,7 +307,7 @@ Query main account internal P2P transfer history.
 
 ## Common Error Codes
 
-Common gateway error codes applicable to all endpoints:
+Common error codes applicable to all endpoints:
 
 | Code | Description |
 |------|-------------|

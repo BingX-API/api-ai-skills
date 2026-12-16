@@ -25,7 +25,7 @@ HTTP-level status codes applicable to all endpoints.
 
 ## Common Error Codes
 
-Applies to all endpoints. Returned by the gateway layer before the request reaches backend services. Covers signature verification, API Key validation, IP whitelist, rate limiting, etc.
+Applies to all endpoints. Common errors applicable across endpoints. Covers signature verification, API Key validation, IP whitelist, rate limiting, etc.
 
 | Code | Description |
 |------|-------------|
@@ -39,6 +39,34 @@ Applies to all endpoints. Returned by the gateway layer before the request reach
 | `100419` | The request IP is not in the API Key IP whitelist. Check IP whitelist settings in the API Key management page. |
 | `100421` | Invalid or expired timestamp (`Invalid or expired timestamp (serverTime: <ms>).`). Use the returned `serverTime` in milliseconds to resynchronize your local clock. |
 | `100500` | System busy. Please retry later. |
+| `109429` | Continuous-Error Circuit Breaker (NOT a regular rate-limit block; applies across all REST endpoints, strictly per-endpoint isolated). Triggered only when a stuck/zombie client loop continuously fails with the exact same error code on an endpoint over a time window with zero successful requests in between (normal occasional errors will not trigger it); **only the failing API endpoint is circuit-broken while all other APIs remain completely unaffected**. Developers MUST inspect application error logs and fix the underlying error code reported in `msg` before resuming requests after `can retry after time` (ms); retrying without fixing the root cause will keep producing the same failure and re-trip the circuit breaker. |
+
+### Typical Error Response JSON Examples
+
+All example payloads below use synthetic placeholders (no real user identifiers, order/position IDs, wallet addresses, emails, phone numbers, IPs, or credentials):
+
+```json
+// 100410 — Rate limit exceeded (fixed 300s cooldown; also check HTTP Retry-After header)
+{"code": 100410, "msg": "Rate limit exceeded. Please retry after 1797415006153 (in 179s)."}
+
+// 100413 — Invalid or missing API Key
+{"code": 100413, "msg": "Incorrect apiKey, please check your valid api key in https://bingx.com/en/account/api"}
+
+// 100421 — Timestamp mismatch (sync local clock using serverTime)
+{"code": 100421, "msg": "Invalid or expired timestamp (serverTime: 1797414830396)."}
+
+// 100204 — Spot symbol not found or query outside supported range
+{"code": 100204, "msg": "symbol is not found.", "timestamp": 1797414830396}
+
+// 109415 — Perpetual contract trading paused (non-crypto symbols include next trading session)
+{"code": 109415, "msg": "NCSKAVGX2USD-USDT is currently paused for trading. Next trading session: 2026-12-16 14:30:00 UTC (1797431400000) to 2026-12-16 21:00:00 UTC (1797454800000). Check active symbols via /openApi/swap/v2/quote/contracts or trading hours via /openApi/swap/v1/quote/tradingSchedule.", "data": {}}
+
+// 101204 — Insufficient available margin
+{"code": 101204, "msg": "Insufficient margin", "data": {}}
+
+// 109429 — Continuous-error circuit breaker (zombie-request protection: same error repeated over a window with zero successes)
+{"code": 109429, "msg": "over 10 error code:109425 requests within 900000 ms for this api, please verify and fix it ,can retry after time: 1797414833501", "data": {}}
+```
 
 ---
 
@@ -99,14 +127,14 @@ Errors related to USDT-M and Coin-M perpetual futures (swap and cswap endpoints)
 | `109201` | The same order number was submitted more than once in a short period. Use a unique clientOrderId. |
 | `109400` | Invalid request parameters. Common reasons: symbol format error (must end with -USDT or -USDC); missing required parameters (symbol / timestamp / side / type, etc.); parameter value out of allowed range (limit, interval, positionSide, etc.); invalid or skewed timestamp; query time range exceeds limit (e.g. 7 days or 90 days); position mode mismatch (e.g. PositionSide must be BOTH in one-way mode). |
 | `109403` | Request blocked by risk control — rate too high or cancellation rate exceeded. Fix the request and retry after the restriction period. |
-| `109415` | The trading pair is currently paused for trading (commonly TradFi/non-crypto contracts outside market hours). Check active symbols via /openApi/swap/v2/quote/contracts or trading hours via /openApi/swap/v1/quote/tradingSchedule. |
+| `109415` | The trading pair is currently paused for trading (commonly TradFi/non-crypto contracts outside market hours). For scheduled contracts, `msg` includes the next trading session window (`Next trading session: <UTC start/end & ms timestamps>`). Check active symbols via /openApi/swap/v2/quote/contracts or trading hours via /openApi/swap/v1/quote/tradingSchedule. |
 | `109417` | This trading pair is in pre-launch status and not yet open. Check the contract list for opening time. |
 | `109418` | The contract symbol is currently offline. Check active symbols via /openApi/swap/v2/quote/contracts. |
 | `109419` | This symbol is not supported via Open API. Verify supported contracts via /openApi/swap/v2/quote/contracts. |
 | `109420` | No position exists for the specified symbol. Query position information first. |
 | `109421` | Order lookup failed or its current state is unsupported by the query. Inspect `msg`: Swap `openOrder` also rejects non-`PENDING` records, even when an active conditional order appears in `openOrders`. This code alone does not prove a fill, cancellation, or loss of protection. |
 | `109425` | The trading pair does not exist or is not supported. Call /openApi/swap/v2/quote/contracts to verify. |
-| `109429` | Too many invalid requests in a short period; temporarily restricted. Respect the unblock timestamp in `msg`, fix the root cause, and retry only after cooldown. |
+| `109429` | Continuous-error circuit breaker (zombie-request protection, per-endpoint isolated). Triggered only when the same endpoint repeatedly returns the same error code over a time window with zero successful requests in between; **only the failing API endpoint is circuit-broken while all other APIs remain completely unaffected**. Fix the underlying error code shown in `msg` and wait until `can retry after time` (ms) before retrying. |
 | `109430` | The account has pending TWAP orders. Wait for or cancel existing TWAP orders first. |
 | `109500` | Internal server error (retryable). For state-changing writes (place/cancel order), query order status by `clientOrderId` / `orderId` before retrying to avoid duplicate execution. |
 | `109501` | Downstream network or query service temporarily unavailable (retryable). Retry with backoff; for write operations, reconcile order status first. |

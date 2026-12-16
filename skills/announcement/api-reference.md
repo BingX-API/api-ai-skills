@@ -16,10 +16,10 @@ Returns announcements filtered by module type, with pagination support.
 
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
-| `contentType` | string | Yes | Module type (required): `LatestAnnouncements`, `LatestPromotions`, `ProductUpdates`, `AssetMaintenance`, `SystemMaintenance`, `SpotListing`, `FuturesListing`, `InnovationListing`, `FundingRate`, `Delisting`, `CryptoScout`. |
+| `contentType` | string | Yes | Module type (required): `LatestAnnouncements`, `LatestPromotions`, `ProductUpdates`, `AssetMaintenance`, `SystemMaintenance`, `SpotListing`, `FuturesListing`, `ContractListing`, `InnovationListing`, `FundingRate`, `Delisting`, `CryptoScout`. |
 | `language` | string | No | Language: `zh-tw` (Traditional Chinese), `en-us` (English). |
 | `page` | integer | No | Page number for pagination; minimum `1`. |
-| `pageSize` | integer | No | Number of announcements per page. |
+| `pageSize` | integer | No | Number of announcements per page. Default `10`, max `10` (range `1`–`10`). |
 
 ### contentType Enum
 
@@ -32,6 +32,7 @@ Returns announcements filtered by module type, with pagination support.
 | `SystemMaintenance` | System maintenance |
 | `SpotListing` | Spot new listings |
 | `FuturesListing` | Futures new listings |
+| `ContractListing` | Perpetual contract new listings |
 | `InnovationListing` | Innovation zone new listings |
 | `FundingRate` | Funding rate |
 | `Delisting` | Delisting notices |
@@ -41,7 +42,7 @@ Returns announcements filtered by module type, with pagination support.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `list` | array | Array of announcement objects |
+| `list` | array | Array of announcement objects (pinned announcements first, then descending by `releaseTime`) |
 | `list[].title` | string | Announcement title |
 | `list[].releaseTime` | string | Publication timestamp / time string |
 | `list[].url` | string | Full announcement URL |
@@ -80,7 +81,7 @@ Standard BingX error format: `{ "code": <non-zero>, "msg": "<description>" }`.
 
 If `code !== 0`, treat as error and surface `msg`. On network/timeout, retry with the fallback base URL.
 
-Common gateway error codes applicable to all endpoints:
+Common error codes applicable to all endpoints:
 
 | Code | Description |
 |------|-------------|

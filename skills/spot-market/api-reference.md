@@ -103,7 +103,7 @@ Returns the most recent public trades for a symbol.
 | `symbol` | string | Yes | Trading pair, e.g. `BTC-USDT` |
 | `limit` | integer | No | Number of trades. Default `100`. Max `500`. |
 
-**Response `data` — array of trade objects:**
+**Response `data` — array of trade objects (descending by `id` and `time`, latest first):**
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -131,9 +131,9 @@ Returns OHLCV candlestick data for a symbol.
 | `interval` | string | Yes | Candle interval. See values below. |
 | `startTime` | integer | No | Start timestamp (ms). |
 | `endTime` | integer | No | End timestamp (ms). |
-| `limit` | integer | No | Number of candles. Default `500`. Max `1440`. |
+| `limit` | integer | No | Default `500`. Max per request varies by interval: `1440` (`1m`), `1200` (`3m`/`5m`/`2h`/`6h`), `1080` (`8h`), `720` (`12h`), `1000` (other intervals). |
 | `isRawData` | boolean | No | Whether to return raw unadjusted kline data. |
-| `timeZone` | string | No | Time zone offset for daily/weekly candle boundaries (default UTC+0). |
+| `timeZone` | string | No | Time zone offset: `0` (UTC+0) or `8` (UTC+8, **default `8`**). |
 
 **Valid `interval` values:**
 `1m` `3m` `5m` `15m` `30m` `1h` `2h` `4h` `6h` `8h` `12h` `1d` `3d` `1w` `1M`
@@ -151,6 +151,12 @@ Returns OHLCV candlestick data for a symbol.
 | `[6]` | Close time (ms) |
 | `[7]` | Quote asset volume |
 
+**Guaranteed Historical Lookback & Query Boundaries (descending order):**
+- `1m`: last **7 days** (max `1440`); `3m`: last **30 days** (max `1200`); `5m`: last **45 days** (max `1200`); `15m`: last **180 days** (max `1000`)
+- `30m`–`12h`: last **360 days** (`30m`/`1h`/`4h` max `1000`, `2h`/`6h` max `1200`, `8h` max `1080`, `12h` max `720`)
+- `1d`: last **365 days** (max `1000`); `3d`: last **1080 days**; `1w`: last **2500 days**; `1M`: **since symbol listing**
+- Queries outside the supported range return business error **`code=100204`** (not an empty array). For older `1m`–`1d` history, use `/openApi/market/his/v1/kline` (§9).
+
 ---
 
 ## 6. 24h Ticker Price Change Statistics
@@ -167,7 +173,7 @@ Returns 24-hour rolling window price statistics. Omit `symbol` to get all tradin
 |------|------|----------|-------------|
 | `symbol` | string | No | Trading pair. Omit for all symbols. |
 
-**Response `data` — array of ticker objects:**
+**Response `data` — array of ticker objects (unordered when `symbol` is omitted):**
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -227,7 +233,7 @@ Returns the best (top-of-book) bid and ask price and quantity for a symbol or al
 |------|------|----------|-------------|
 | `symbol` | string | No | Trading pair, e.g. `BTC-USDT`. Omit to query all symbols. |
 
-**Response `data` — array of order book ticker objects:**
+**Response `data` — array of order book ticker objects (unordered when `symbol` is omitted):**
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -255,9 +261,9 @@ Returns historical candlestick data (available starting from `2024-01-01`).
 |------|------|----------|-------------|
 | `symbol` | string | Yes | Trading pair, e.g. `BTC-USDT` |
 | `interval` | string | Yes | Candle interval. Same values as Klines (§5). |
-| `startTime` | integer | No | Start timestamp (ms). |
-| `endTime` | integer | No | End timestamp (ms). |
-| `limit` | integer | No | Number of candles. Default `500`. Max `1000`. |
+| `startTime` | integer | No | Start timestamp (ms). When `startTime` is provided, results return in **ascending** order and advance by `startTime + limit × interval`. |
+| `endTime` | integer | No | End timestamp (ms). Used for descending queries when `startTime` is omitted. |
+| `limit` | integer | No | Number of candles. Default `500`. Max `1000` (values `> 1000` return a parameter error). |
 
 **Response `data` — array of candles (same format as Klines §5):**
 
@@ -271,6 +277,13 @@ Returns historical candlestick data (available starting from `2024-01-01`).
 | `[5]` | Volume (base asset) |
 | `[6]` | Close time (ms) |
 | `[7]` | Quote asset volume |
+
+**Guaranteed Historical Lookback & Query Boundaries (fixed UTC+8, no `timeZone` parameter):**
+- `1m` / `3m` / `5m` / `15m`: **365+ days** (available from `2025-01-01` onward)
+- `30m` / `1h` / `2h` / `4h` / `6h` / `8h` / `12h`: **730+ days** (available from `2024-02-24` onward)
+- `1d`: available from **`2024-01-01` (UTC+8)** onward
+- `3d` / `1w` / `1M`: last **720 days** (~2 years; for older `3d`/`1w`/`1M` history, use `/openApi/spot/v2/market/kline` §5)
+- Queries outside the available historical window return business error **`code=100204`**.
 
 ---
 
@@ -290,7 +303,7 @@ Returns older historical public trades (further back than Recent Trades endpoint
 | `limit` | integer | No | Number of trades. Default `500`. Max `1000`. |
 | `fromId` | string | No | The last recorded trade ID to fetch from. |
 
-**Response `data` — array of historical trade objects:**
+**Response `data` — array of historical trade objects (descending by `t` and `tid`, latest first):**
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -305,7 +318,7 @@ Returns older historical public trades (further back than Recent Trades endpoint
 
 ## Common Error Codes
 
-Common gateway errors for public market requests. Authentication errors belong to private APIs; if a public request receives one, verify the endpoint and routing instead of adding credentials or a signature.
+Common errors for public market requests. Authentication errors belong to private APIs; if a public request receives one, verify the endpoint and routing instead of adding credentials or a signature.
 
 | Code | Description |
 |------|-------------|

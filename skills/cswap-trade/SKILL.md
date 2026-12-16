@@ -341,7 +341,7 @@ const order = await fetchSigned("prod-live", API_KEY, SECRET, "POST",
 await fetchSigned("prod-live", API_KEY, SECRET, "DELETE",
   "/openApi/cswap/v1/trade/cancelOrder", {
     symbol: "BTC-USD",
-    orderId: "1809841379603398656",
+    orderId: "1800000000000000001",
   }
 );
 ```

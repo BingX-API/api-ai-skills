@@ -41,7 +41,7 @@ Returns specifications for all available Coin-M perpetual contracts.
 | `minTickSize` | string | Minimum contract value (in USD) |
 | `minTradeValue` | string | Minimum trade value (in USD) |
 | `minQty` | string | Minimum order quantity (in contracts) |
-| `status` | int | `1` = active |
+| `status` | int | Contract status: `0` = offline, `1` = online (this endpoint returns only online contracts with status `1`), `5` = pre-online, `25` = paused |
 | `timeOnline` | int64 | Contract listing timestamp (ms) |
 
 **Example response:**
@@ -132,11 +132,18 @@ Returns OHLCV candlestick data for a symbol.
 | `interval` | string | Yes | Time interval, optional values are: 1m, 3m, 5m, 15m, 30m, 1h, 2h, 4h, 6h, 8h, 12h, 1d, 3d, 1w, 1M. |
 | `startTime` | int64 | No | Start time, the returned result includes the K-line of this time. |
 | `endTime` | int64 | No | End time, the returned result does not include the K-line of this time. |
-| `limit` | int | No | Number of candles. Default: 500, max: 1440 |
+| `limit` | int | No | Number of candles. Default `500`, max `1000`. |
+| `timezone` | string | No | Time zone offset (all-lowercase parameter name `timezone`): `0` (UTC+0, default) or `8` (UTC+8). |
 
 **Interval Enum:**
 
-`1m` `3m` `5m` `15m` `30m` `1h` `2h` `4h` `6h` `12h` `1d` `3d` `1w` `1M`
+`1m` `3m` `5m` `15m` `30m` `1h` `2h` `4h` `6h` `8h` `12h` `1d` `3d` `1w` `1M`
+
+**Guaranteed Historical Lookback & Query Boundaries (descending order):**
+- `1m`: last **14 days**; `3m`: last **45 days**; `5m`: last **90 days**; `15m`: last **180 days**; `30m`: last **365 days**
+- `1h` / `2h` / `4h` / `6h` / `8h` / `12h`: last **730 days** (2 years)
+- `1d` / `3d` / `1w` / `1M`: **since symbol listing**
+- Max `limit` is `1000` across all intervals. Out-of-range queries return `HTTP 200` with `{"code": 0, "msg": "", "data": []}`.
 
 **Response `data`:** Array of candlestick arrays.
 
@@ -307,7 +314,7 @@ Returns 24-hour rolling price change statistics. If `symbol` is omitted, returns
 
 ## Common Error Codes
 
-Common gateway errors for public market requests. Authentication errors belong to private APIs; if a public request receives one, verify the endpoint and routing instead of adding credentials or a signature.
+Common errors for public market requests. Authentication errors belong to private APIs; if a public request receives one, verify the endpoint and routing instead of adding credentials or a signature.
 
 | Code | Description |
 |------|-------------|

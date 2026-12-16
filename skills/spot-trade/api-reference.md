@@ -247,7 +247,7 @@ Rate limit: 10/s per UID.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| orders | array | Open order list; each entry has the same structure as the Query Single Order response |
+| orders | array | Open order list (ascending by `orderId`); each entry has the same structure as the Query Single Order response |
 
 ---
 
@@ -272,7 +272,7 @@ Rate limit: 10/s per UID.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| orders | array | Historical order list; each entry has the same structure as the Query Single Order response |
+| orders | array | Historical order list (descending by `updateTime`, latest first); each entry has the same structure as the Query Single Order response |
 | total | int | Total record count |
 
 ---
@@ -463,7 +463,7 @@ Rate limit: 5/s per UID.
 
 ## Common Error Codes
 
-Common gateway error codes applicable to all endpoints:
+Common error codes applicable to all endpoints:
 
 | Code | Description |
 |------|-------------|

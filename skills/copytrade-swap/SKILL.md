@@ -180,7 +180,7 @@ const result = await fetchSigned("prod-live", API_KEY, SECRET, "GET",
 ```typescript
 const result = await fetchSigned("prod-live", API_KEY, SECRET, "POST",
   "/openApi/copyTrading/v1/swap/trace/closeTrackOrder", {
-    positionId: "1736011869418901234",
+    positionId: "1800000000000000001",
   }
 );
 // result — confirmation of the close order
@@ -191,7 +191,7 @@ const result = await fetchSigned("prod-live", API_KEY, SECRET, "POST",
 ```typescript
 const result = await fetchSigned("prod-live", API_KEY, SECRET, "POST",
   "/openApi/copyTrading/v1/swap/trace/setTPSL", {
-    positionId: "1736011869418901234",
+    positionId: "1800000000000000001",
     takeProfitMarkPrice: 70000,
     stopLossMarkPrice:   60000,
   }

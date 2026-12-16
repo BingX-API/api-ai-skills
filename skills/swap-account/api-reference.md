@@ -254,7 +254,7 @@ Exports fund flow records as an **Excel file** (binary response, not JSON).
 | `endTime` | int64 | No | End time in milliseconds |
 | `limit` | int | No | Number of results. Default `100`, max `1000` |
 
-**Response:** Excel binary file (`.xlsx`). The HTTP response body is the file content directly.
+**Response:** Excel binary file (`.xlsx`). The HTTP response body is the file content directly. Omitting `startTime` and `endTime` exports the last 7 days by default (retention up to 3 months; timestamps older than 3 months are clamped or return empty).
 
 **Example (download to file):**
 
@@ -275,7 +275,7 @@ fs.writeFileSync("fund_flow.xlsx", Buffer.from(buffer));
 
 ## Common Error Codes
 
-Common gateway error codes applicable to all endpoints:
+Common error codes applicable to all endpoints:
 
 | Code | Description |
 |------|-------------|

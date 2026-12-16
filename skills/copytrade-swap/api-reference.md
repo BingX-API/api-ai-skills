@@ -66,7 +66,7 @@ Query the trader's currently open (active) copy trade USDT-M perpetual orders.
     "total": 2,
     "list": [
       {
-        "orderId": "1736011869418901234",
+        "orderId": "1800000000000000001",
         "symbol": "BTC-USDT",
         "side": "BUY",
         "positionSide": "LONG",
@@ -126,7 +126,7 @@ Close (liquidate) a copy trade USDT-M perpetual position identified by its order
   "code": 0,
   "msg": "",
   "data": {
-    "orderId": "1736011869418909876",
+    "orderId": "1800000000000000001",
     "symbol": "BTC-USDT",
     "side": "SELL",
     "type": "MARKET",
@@ -177,7 +177,7 @@ Set or update the take profit (TP) and/or stop loss (SL) mark prices for an acti
   "code": 0,
   "msg": "",
   "data": {
-    "orderId": "1736011869418901234",
+    "orderId": "1800000000000000001",
     "symbol": "BTC-USDT",
     "takeProfit": "70000.00",
     "stopLoss": "60000.00",
@@ -343,7 +343,7 @@ Query per-order profit details for copy trade USDT-M perpetual orders, paginated
     "total": 60,
     "list": [
       {
-        "orderId": "1736011869418901234",
+        "orderId": "1800000000000000001",
         "symbol": "BTC-USDT",
         "side": "BUY",
         "positionSide": "LONG",
@@ -471,7 +471,7 @@ No endpoint-specific parameters (the backend does not accept a `contractType` pa
 
 ## Common Error Codes
 
-Common gateway error codes applicable to all endpoints:
+Common error codes applicable to all endpoints:
 
 | Code | Description |
 |------|-------------|

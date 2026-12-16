@@ -15,7 +15,7 @@ Coin-M contracts are **coin-margined** (settled in the base asset, e.g., BTC). S
 |----------|--------|-------------|----------|----------|----------------|
 | `/openApi/cswap/v1/market/contracts` | GET | Contract specifications | timestamp | symbol, recvWindow | No |
 | `/openApi/cswap/v1/market/depth` | GET | Order book bids & asks | symbol | None | No |
-| `/openApi/cswap/v1/market/klines` | GET | OHLCV candlestick data | symbol, interval | startTime, endTime, limit | No |
+| `/openApi/cswap/v1/market/klines` | GET | OHLCV candlestick data | symbol, interval | startTime, endTime, limit, timezone | No |
 | `/openApi/cswap/v1/market/premiumIndex` | GET | Mark price & current funding rate | None | symbol | No |
 | `/openApi/cswap/v1/market/openInterest` | GET | Total open interest | symbol | None | No |
 | `/openApi/cswap/v1/market/ticker` | GET | 24h price change statistics | None | symbol | No |

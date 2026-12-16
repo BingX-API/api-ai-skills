@@ -149,7 +149,7 @@ Rate limit: 1/s per UID. API Key permission: **Read**.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `subAccountList` | array | List of sub-account objects |
+| `subAccountList` | array | List of sub-account objects (ascending by `createTime`) |
 | `subAccountList[].subUid` | string | Sub-account UID (serialized as JSON string) |
 | `subAccountList[].subAccountString` | string | Sub-account username |
 | `subAccountList[].note` | string | Notes |
@@ -223,7 +223,7 @@ Rate limit: 5/s per UID. API Key permission: **Read**.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `result` | array | List of sub-account asset overview objects |
+| `result` | array | List of sub-account asset overview objects (outer sub-account list is unordered; when `accountType` is omitted, each sub-account's `accountBalances` follows fixed order: `spot`, `stdFutures`, `coinMPerp`, `USDTMPerp`, `copyTrading`, `grid`, `earn`, `c2c`) |
 | `result[].subUid` | int64 | Sub-account UID (numeric `Long`) |
 | `result[].accountBalances` | array | Asset balances per account type (`accountType`, `usdtBalance`) |
 | `pageId` | int | Current page index |
@@ -643,7 +643,7 @@ Rate limit: 5/s per UID. API Key permission: **Write**.
 
 ## Common Error Codes
 
-Common gateway error codes applicable to all endpoints:
+Common error codes applicable to all endpoints:
 
 | Code | Description |
 |------|-------------|

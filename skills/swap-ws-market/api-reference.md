@@ -143,7 +143,7 @@ Illustrative message after GZIP decompression:
   "dataType": "BTC-USDT@trade",
   "data": [
     {
-      "t": "2106395788706476032",
+      "t": "1800000000000000001",
       "q": "0.0162",
       "p": "121934.9",
       "T": 1759994162450,

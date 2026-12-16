@@ -151,7 +151,7 @@ A write response confirms API acceptance only. Query order status and fills befo
 ```typescript
 const result = await fetchSigned("prod-live", API_KEY, SECRET, "POST",
   "/openApi/copyTrading/v1/spot/trader/sellOrder", {
-    orderId: "1736011869418901234",
+    orderId: "1800000000000000001",
   }
 );
 // result — confirmation of the sell order placed

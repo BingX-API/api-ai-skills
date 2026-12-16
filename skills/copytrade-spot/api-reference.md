@@ -55,7 +55,7 @@ Sell the spot assets acquired from a copy trade buy order. This endpoint allows 
   "code": 0,
   "msg": "",
   "data": {
-    "orderId": "1736011869418901234",
+    "orderId": "1800000000000000001",
     "symbol": "BTC-USDT",
     "side": "SELL",
     "type": "MARKET",
@@ -226,7 +226,7 @@ Query per-order profit details for copy trade spot orders, paginated. Returns a 
     "total": 45,
     "list": [
       {
-        "orderId": "1736011869418901234",
+        "orderId": "1800000000000000001",
         "symbol": "BTC-USDT",
         "side": "BUY",
         "buyPrice": "63500.00",
@@ -302,7 +302,7 @@ Query historical spot copy trade orders for the current account, paginated. Retu
     "total": 120,
     "list": [
       {
-        "orderId": "1736011869418901234",
+        "orderId": "1800000000000000001",
         "symbol": "BTC-USDT",
         "side": "BUY",
         "type": "MARKET",
@@ -326,7 +326,7 @@ Query historical spot copy trade orders for the current account, paginated. Retu
 
 ## Common Error Codes
 
-Common gateway error codes applicable to all endpoints:
+Common error codes applicable to all endpoints:
 
 | Code | Description |
 |------|-------------|

@@ -26,7 +26,7 @@ Returns a paginated list of users invited by the current agent, with KYC, deposi
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `pageIndex` | int | Yes | Page number, must be greater than 0 |
-| `pageSize` | int | Yes | Page size, must be greater than 0 |
+| `pageSize` | int | Yes | Page size, must be greater than 0, max `200` |
 | `startTime` | long | No | Start timestamp in **milliseconds**. Maximum query window is 30 days. Omit together with `endTime` to query all data |
 | `endTime` | long | No | End timestamp in **milliseconds**. Maximum query window is 30 days |
 | `lastUid` | long | No | Required when queried data exceeds 10,000 records. Pass the last UID of the current page on each subsequent request; omit on the first request |
@@ -359,7 +359,7 @@ Verify whether a specified UID has an invitation (superior) relationship with th
 
 ## Common Error Codes
 
-Common gateway error codes applicable to all endpoints:
+Common error codes applicable to all endpoints:
 
 | Code | Description |
 |------|-------------|

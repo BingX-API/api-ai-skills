@@ -66,7 +66,7 @@ Build and validate the nested object first, convert `stopPrice` and optional `pr
   "code": 0,
   "msg": "",
   "data": {
-    "orderId": "1809841379603398656",
+    "orderId": "1800000000000000001",
     "symbol": "BTC-USD",
     "positionSide": "LONG",
     "side": "BUY",
@@ -107,8 +107,8 @@ Cancel an order that is currently in a pending state.
 | `orderId` | string | Cancelled order ID (serialized as JSON string) |
 | `symbol` | string | Trading pair |
 | `side` | string | `BUY` or `SELL` |
-| `positionSide` | string | Position direction |
-| `type` | string | Order type |
+| `positionSide` | string | Position direction: `LONG`, `SHORT`, or `BOTH` |
+| `type` | string | Order type: `LIMIT`, `MARKET`, `STOP_MARKET`, `TAKE_PROFIT_MARKET`, `STOP`, `TAKE_PROFIT`, `TRIGGER_LIMIT`, `TRIGGER_MARKET`, `TRAILING_STOP_MARKET` |
 | `quantity` | int | Quantity in contracts |
 | `price` | float | Order price |
 | `executedQty` | string | Filled quantity |
@@ -150,7 +150,7 @@ Rate limit: 5/s per UID.
     "success": [
       {
         "symbol": "BTC-USD",
-        "orderId": "1809845251327672320",
+        "orderId": "1800000000000000001",
         "side": "BUY",
         "positionSide": "LONG",
         "type": "LIMIT",
@@ -207,7 +207,7 @@ Rate limit: 5/s per UID.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `orders` | array | Array of open order objects |
+| `orders` | array | Array of open order objects (unordered; combines limit/market and conditional orders — sort client-side if needed) |
 
 **Order object fields:**
 
@@ -217,19 +217,19 @@ Rate limit: 5/s per UID.
 | `orderId` | string | System order ID |
 | `side` | string | `BUY` or `SELL` |
 | `positionSide` | string | `LONG`, `SHORT`, or `BOTH` |
-| `type` | string | Order type |
+| `type` | string | Order type: `LIMIT`, `MARKET`, `STOP_MARKET`, `TAKE_PROFIT_MARKET`, `STOP`, `TAKE_PROFIT`, `TRIGGER_LIMIT`, `TRIGGER_MARKET`, `TRAILING_STOP_MARKET` |
 | `quantity` | int | Quantity in contracts |
 | `price` | string | Order price |
 | `executedQty` | string | Filled quantity |
 | `avgPrice` | string | Average fill price |
 | `stopPrice` | string | Trigger price |
-| `status` | string | `Pending`, `PartiallyFilled`, etc. |
+| `status` | string | Order status: `NEW`, `PENDING`, `PARTIALLY_FILLED`, `FILLED`, `CANCELED`, `FAILED` |
 | `time` | int64 | Order creation time (ms) |
 | `updateTime` | int64 | Last update time (ms) |
 | `clientOrderId` | string | Custom order ID |
 | `takeProfit` | object | Take-profit settings |
 | `stopLoss` | object | Stop-loss settings |
-| `workingType` | string | Trigger price source |
+| `workingType` | string | Trigger price source: `MARK_PRICE` (default), `CONTRACT_PRICE`, or `INDEX_PRICE` |
 
 ---
 
@@ -264,7 +264,7 @@ Rate limit: 5/s per UID.
   "data": {
     "order": {
       "symbol": "SOL-USD",
-      "orderId": "1816342420721254400",
+      "orderId": "1800000000000000001",
       "side": "BUY",
       "positionSide": "Long",
       "type": "LIMIT",
@@ -325,7 +325,7 @@ Rate limit: 5/s per UID.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `orders` | array | Array of historical order objects (same fields as open orders; see section 5) |
+| `orders` | array | Array of historical order objects (descending by `orderId` when `orderId` is specified; same fields as open orders — see section 5) |
 
 **Example response:**
 
@@ -337,7 +337,7 @@ Rate limit: 5/s per UID.
     "orders": [
       {
         "symbol": "SOL-USD",
-        "orderId": "1816002957423951872",
+        "orderId": "1800000000000000001",
         "side": "BUY",
         "positionSide": "LONG",
         "type": "LIMIT",
@@ -404,7 +404,7 @@ Rate limit: 5/s per UID.
   "timestamp": 1722147756019,
   "data": [
     {
-      "orderId": "1817441228670648320",
+      "orderId": "1800000000000000001",
       "symbol": "SOL-USD",
       "type": "MARKET",
       "side": "BUY",
@@ -731,7 +731,7 @@ Query current open positions for coin-margined contracts.
 
 ## Common Error Codes
 
-Common gateway error codes applicable to all endpoints:
+Common error codes applicable to all endpoints:
 
 | Code | Description |
 |------|-------------|

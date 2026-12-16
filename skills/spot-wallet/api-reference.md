@@ -74,7 +74,7 @@ Rate limit: 10 requests/s per UID. API Key permission: **Read**.
 
 > **Note:** This endpoint returns a bare JSON array directly, NOT wrapped in the standard `{ code, msg, data }` envelope.
 
-**Response** (array of withdrawal records):
+**Response** (array of withdrawal records; omitting `startTime` and `endTime` queries historical withdrawal records without a short lookback cutoff):
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -237,7 +237,7 @@ No additional parameters required beyond common parameters.
 
 ## Common Error Codes
 
-Common gateway error codes applicable to all endpoints:
+Common error codes applicable to all endpoints:
 
 | Code | Description |
 |------|-------------|

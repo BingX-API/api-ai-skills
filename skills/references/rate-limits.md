@@ -6,9 +6,9 @@ The API documentation field `api.rate-limitation` specifies the documented UID r
 
 The documentation changelog dated 2025-12-16 states that the former IP limits for account endpoint groups 2 and 3 were removed: the group-wide 2000 requests per 10 seconds and per-endpoint 300 requests per 10 seconds no longer apply.
 
-Group 1 is displayed as 500 requests per 10 seconds in the documentation renderer, not 1 request per second. Existing group-1 annotations require a separate endpoint-by-endpoint audit; do not infer a live gateway limit from an identifier.
+Group 1 is displayed as 500 requests per 10 seconds in the documentation renderer, not 1 request per second. Existing group-1 annotations require a separate endpoint-by-endpoint audit; do not infer a live API limit from an identifier.
 
-Removal of the former group limits does not imply unlimited requests, exemption from other service protections, or verification of the live gateway configuration for every source IP.
+Removal of the former group limits does not imply unlimited requests, exemption from other service protections, or verification of the live API configuration for every source IP.
 
 ## Endpoint Annotations
 
@@ -35,17 +35,24 @@ Where no documented UID rate remains, the annotation explicitly says that the ra
 ## Temporary Block Penalty (`100410`)
 
 - **Rate-limit windows**: UID-scoped signed endpoints are counted on a **1-second** window; IP-scoped endpoints are counted on a **10-second** window.
-- **Fixed 300-second (5-minute) penalty**: Exceeding an endpoint's rate limit **once** within the window immediately writes a **300-second (5-minute)** temporary block in the gateway (both UID-scoped and IP-scoped limits use the same 300s duration), returning business code `100410`.
+- **Fixed 300-second (5-minute) penalty**: Exceeding an endpoint's rate limit **once** within the window immediately writes a **300-second (5-minute)** temporary block for that endpoint (both UID-scoped and IP-scoped limits use the same 300s duration), returning business code `100410`.
 - **Per-endpoint isolation**: Blocks are isolated per endpoint. Other endpoints under the same UID or IP remain unaffected.
-- **Non-extending countdown**: Continuing to send requests during the 300-second cooldown **does not reset or extend** the penalty timer; the gateway keeps returning the remaining countdown. Clients must still pause immediately until unblocked to avoid network firewall protection (HTTP `418` / `403`).
+- **Non-extending countdown**: Continuing to send requests during the 300-second cooldown **does not reset or extend** the penalty timer; the API keeps returning the remaining countdown. Clients must still pause immediately until unblocked to avoid network firewall protection (HTTP `418` / `403`).
 - **Response headers**:
   - `X-RateLimit-Requests-Remain`: remaining requests in the current window.
   - `X-RateLimit-Requests-Expire`: remaining time until the current window expires (milliseconds, `ms`).
   - `Retry-After`: remaining temporary block duration (seconds, `s`) when `100410` is active.
 
+## Continuous-Error Circuit Breaker (`109429`)
+
+- **Trigger condition (zombie-request protection)**: Distinct from `100410` rate-limit throttling, `109429` is a **short-lived circuit breaker** triggered specifically when a client **continuously hits the exact same error code on the same endpoint over a time window with zero successful requests in between** (stuck/zombie retry loop).
+- **Per-endpoint isolation**: The circuit breaker applies strictly to the specific failing API endpoint only; all other API endpoints under the same account or IP remain completely unaffected.
+- **Normal traffic unaffected**: Occasional errors or normal calls interspersed with successful responses will not trigger `109429`.
+- **Recovery**: Inspect the underlying error code and unblock timestamp (`can retry after time: <ms>`) in `msg`, stop retrying immediately, fix the root cause (e.g. filter paused/delisted symbols or fix invalid parameters), and resume only after the unblock timestamp.
+
 ## Client Behavior
 
-- Respect documented UID limits and any independently confirmed gateway limits.
+- Respect documented UID limits and any independently confirmed API limits.
 - Do not configure IP token buckets from documentation group identifiers.
 - On a `100410` rate-limit temporary block (fixed **300s / 5-minute** per-endpoint block; non-extending countdown), honor the standard HTTP `Retry-After` response header (seconds) and the unblock timestamp/countdown in `msg` (`Rate limit exceeded. Please retry after <unblockAtMs> (in <seconds>s).`); on a `109429` error-burst block, back off until `can retry after time: <ms>` in `msg`. Otherwise use bounded exponential backoff with jitter.
 - Do not blindly retry order placement or other writes after an ambiguous response; reconcile order state first.

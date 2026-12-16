@@ -39,13 +39,17 @@ Non-crypto (TradFi) perpetual contracts such as stocks, forex, commodities, and 
 2. Call GET /openApi/swap/v2/quote/contracts to verify active tradable symbols.
 3. Important: Do not repeatedly poll paused (109415) or offline (109418) symbols at high frequency, as excessive error responses can trigger temporary rate restriction (109429).
 
-## Why does the historical K-line (candlestick) endpoint return empty data for older time ranges?
+## Why does a historical K-line (candlestick) query return an empty array (`data: []`) or error `100204`? What are the lookback windows and `limit` caps?
 
-_Updated: 2026-12-15_
+_Updated: 2026-12-16_
 
-Certain K-line endpoints enforce limits on both the maximum lookback retention window (for example, fine-grained intervals may retain only recent 45-day history) and the number of bars returned per request (controlled by limit).
-1. Query within the supported lookback window and paginate chronologically using startTime and endTime.
-2. Verify that symbol (e.g., BTC-USDT) and interval (e.g., 1m, 1h, 1d) match the documented valid formats.
+Guaranteed historical lookback windows and per-request `limit` caps vary by product line and interval. Queries outside the available window return `HTTP 200` with `{"code": 0, "msg": "", "data": []}` on futures endpoints, or business error `code=100204` on spot endpoints:
+
+1. **USDT-M Perpetual (`GET /openApi/swap/v3/quote/klines`, `GET /openApi/swap/v1/market/markPriceKlines`, default `timeZone=0`)**: `1m` last **360 days** (max `1440`), `3m`/`5m` last **30 days** (max `1000`), `15m` last **90 days** (max `1000`), `30m` last **365 days** (max `1000`), `1h` last **730 days** (max `1000`), `2h`–`12h` last **1095 days** (max `1000`), `1d`–`1M` **since symbol listing** (max `1000`). On VST demo (`open-api-vst.bingx.com`), `1m` covers the last **14 days** and max `limit` is `1000` across all intervals.
+2. **Coin-M Perpetual (`GET /openApi/cswap/v1/market/klines`, all-lowercase `timezone` default `0`, max `1000` across all intervals)**: `1m` last **14 days**, `3m` last **45 days**, `5m` last **90 days**, `15m` last **180 days**, `30m` last **365 days**, `1h`–`12h` last **730 days**, `1d`–`1M` **since symbol listing**.
+3. **Spot Regular K-Lines (`GET /openApi/spot/v2/market/kline`, `GET /openApi/spot/v2/quote/klines`, default `timeZone=8`)**: `1m` last **7 days** (max `1440`), `3m` last **30 days** (max `1200`), `5m` last **45 days** (max `1200`), `15m` last **180 days** (max `1000`), `30m`–`12h` last **360 days** (max `720`–`1200`), `1d` last **365 days** (max `1000`), `3d` last **1080 days**, `1w` last **2500 days**, `1M` **since symbol listing**.
+4. **Spot Historical K-Lines (`GET /openApi/market/his/v1/kline`, `GET /openApi/spot/v2/quote/historicalKlines`, fixed UTC+8, max `1000`)**: `1m`–`15m` **365+ days** (from `2025-01-01`), `30m`–`12h` **730+ days** (from `2024-02-24`), `1d` from `2024-01-01`, `3d`/`1w`/`1M` last **720 days** (use the regular Spot K-line endpoint for older `3d`/`1w`/`1M` data). Passing `startTime` returns results in **ascending** order advancing by `startTime + limit × interval`.
+5. When fine-grained intervals fall outside the lookback window, switch to a coarser interval (such as `1h` or `1d`) or paginate chronologically within the supported window.
 
 ## How should I maintain a local OrderBook if lastUpdateId gaps occur in the WebSocket incremental depth stream (e.g., BTC-USDT@incrDepth)?
 
@@ -90,7 +94,15 @@ _Updated: 2026-12-16_
 
 1. Fixed 300-second (5-minute) temporary block: Exceeding either a UID-scoped limit (1s window) or an IP-scoped limit (10s window) once immediately triggers a 300-second (5-minute) temporary block returning error code `100410`.
 2. Per-endpoint isolation: The block only applies to the specific throttled endpoint; other endpoints under the same UID or IP remain unaffected.
-3. Non-extending countdown: Retrying during the 300-second cooldown does not reset or extend the timer. The gateway returns the remaining wait time in both the HTTP `Retry-After` header (seconds) and `msg` (`Rate limit exceeded. Please retry after <ms> (in <s>s).`). Honor `Retry-After` and stop tight-loop retries to avoid firewall HTTP `418` responses.
+3. Non-extending countdown: Retrying during the 300-second cooldown does not reset or extend the timer. The server returns the remaining wait time in both the HTTP `Retry-After` header (seconds) and `msg` (`Rate limit exceeded. Please retry after <ms> (in <s>s).`). Honor `Retry-After` and stop tight-loop retries to avoid firewall HTTP `418` responses.
+
+## When is error code 109429 triggered, and how does it differ from rate limit error 100410?
+
+_Updated: 2026-12-16_
+
+1. Different triggers: `100410` is a fixed 300-second (5-minute) rate-limit block caused by exceeding request frequency quotas; `109429` is a short-lived circuit breaker specifically targeting stuck/zombie client loops that continuously hit the exact same error code on an endpoint over a time window with zero successful requests in between.
+2. Per-endpoint isolation & normal traffic unaffected: Only the specific API endpoint experiencing continuous errors is circuit-broken—all other API endpoints under the same account or IP remain completely unaffected. Occasional errors or requests interspersed with successful responses will not trigger `109429`.
+3. Recommended handling: Inspect the underlying error code and unblock timestamp (`can retry after time: <ms>`) in the `109429` response message, audit your application error logs, and thoroughly fix the root cause (such as filtering paused/delisted symbols, correcting invalid parameters, or fixing account mode mismatches) **before** resuming requests after the unblock timestamp. Simply waiting for the cooldown to expire without fixing the underlying error will keep producing the same failure and repeatedly re-trip the `109429` circuit breaker.
 
 ## Are rate limits shared between VST Demo Trading and live trading? How do rate limits work when multiple accounts share one server IP?
 

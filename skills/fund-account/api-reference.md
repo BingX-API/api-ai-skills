@@ -171,7 +171,7 @@ Returns historical asset transfer records. Query by `type` or `tranId` (at least
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `type` | string | Conditional | Transfer direction (required if `tranId` not provided) |
+| `type` | string | Conditional | Transfer direction (required if `tranId` not provided): `FUND_SFUTURES`, `SFUTURES_FUND`, `FUND_PFUTURES`, `PFUTURES_FUND`, `SFUTURES_PFUTURES`, `PFUTURES_SFUTURES`, `FUND_COINMPERP`, `COINMPERP_FUND`, `SFUTURES_COINMPERP`, `COINMPERP_SFUTURES`, `PFUTURES_COINMPERP`, `COINMPERP_PFUTURES`, `FUND_SPOT`, `SPOT_FUND`, `SFUTURES_SPOT`, `SPOT_SFUTURES`, `PFUTURES_SPOT`, `SPOT_PFUTURES`, `SPOT_COINMPERP`, `COINMPERP_SPOT` |
 | `tranId` | integer | Conditional | Transaction ID (required if `type` not provided) |
 | `startTime` | integer | No | Start time in milliseconds |
 | `endTime` | integer | No | End time in milliseconds |
@@ -185,7 +185,7 @@ Returns historical asset transfer records. Query by `type` or `tranId` (at least
 | Field | Type | Description |
 |-------|------|-------------|
 | `total` | integer | Total number of matching records |
-| `rows` | array | List of transfer records |
+| `rows` | array | List of transfer records (descending by `timestamp`, latest first; omitting `startTime` and `endTime` returns latest records without a short lookback cutoff) |
 | `rows[].asset` | string | Coin name |
 | `rows[].amount` | string | Transfer amount (string decimal) |
 | `rows[].type` | string | Transfer direction |
@@ -322,7 +322,7 @@ Returns the internal transfer history for a specific coin.
 
 ## Common Error Codes
 
-Common gateway error codes applicable to all endpoints:
+Common error codes applicable to all endpoints:
 
 | Code | Description |
 |------|-------------|

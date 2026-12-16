@@ -229,7 +229,7 @@ Illustrative subset of a TP/SL order update with a parent link:
     "s": "BTC-USDT",
     "o": "STOP_MARKET",
     "X": "NEW",
-    "li": "2106395788706476032"
+    "li": "1800000000000000001"
   }
 }
 ```

@@ -325,7 +325,7 @@ The former IP limits for account endpoint group 3 were removed on 2025-12-16. Th
 | `currency` | string | No | Settlement currency: `USDT` or `USDC` (`VST` for demo trading). Omit to query all settlement currencies. For USDT-only perpetual accounts, passing `currency=USDT` is recommended. |
 | `type` | string | No | Order type filter: `LIMIT`, `MARKET`, `STOP_MARKET`, `TAKE_PROFIT_MARKET`, `STOP`, `TAKE_PROFIT`, `TRIGGER_LIMIT`, `TRIGGER_MARKET`, `TRAILING_STOP_MARKET`, `TRAILING_TP_SL` |
 
-**Response `data`:** Array of open order objects; each object has the same fields as "Query Single Open Order Status".
+**Response `data`:** Array of open order objects (unordered — sort client-side by `time` or `orderId` if needed); each object has the same fields as "Query Single Open Order Status".
 
 ---
 
@@ -348,7 +348,7 @@ Rate limit: 5/s per UID.
 
 > **Note:** When using `startTime` and `endTime`, the query range must not exceed **7 days**. The server returns error `109400` if the range is larger.
 
-**Response `data`:** Array of historical orders; each object has the same fields as "Query Single Open Order Status".
+**Response `data`:** Array of historical orders (ascending by `orderId`); each object has the same fields as "Query Single Open Order Status".
 
 ---
 
@@ -371,7 +371,7 @@ Query forced liquidation orders triggered by liquidation (LIQUIDATION) or auto-d
 | `endTime` | int | No | End time (millisecond timestamp) |
 | `limit` | int | No | The number of returned result sets The default value is 50, the maximum value is 100 |
 
-**Response `data`:** Array of forced liquidation orders; same fields as "Order History".
+**Response `data`:** Array of forced liquidation orders (unordered — sort client-side by `time` or `orderId` if needed; omitting `startTime` and `endTime` defaults to the last 7 days); same fields as "Order History".
 
 ---
 
@@ -948,7 +948,7 @@ Query all orders (open, filled, cancelled) with extended filter options. Support
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `orders` | array | Array of order objects (same fields as Query All Orders) |
+| `orders` | array | Array of order objects (no global sort — combines open orders and historical orders where historical orders are ascending by `orderId`; omitting `startTime` and `endTime` defaults to the last 7 days, max span 7 days; same fields as Query All Orders) |
 
 ---
 
@@ -1002,13 +1002,13 @@ Query closed position history with zero-based pagination: `pageIndex=0` is the f
 | `startTs` | int64 | Yes | Start timestamp in milliseconds, max span 3 months |
 | `endTs` | int64 | Yes | End timestamp in milliseconds, max span 3 months |
 | `pageIndex` | int64 | No | Zero-based page number, default `0`; increment to `1`, `2`, etc. for later pages |
-| `pageSize` | int64 | No | Page size, default `100`; the downstream position-history service caps the effective size at `100` |
+| `pageSize` | int64 | No | Page size, default `100`, max `100` |
 
 **Response `data`:**
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `positionHistory` | array | Array of historical position objects for the requested page (`avgClosePrice` is returned as `string`; `stopGuaranteed` is returned as `boolean`). This V1 response does not expose a `total` or `list` field |
+| `positionHistory` | array | Array of historical position objects (descending by `updateTime`, latest first; `avgClosePrice` is returned as `string`; `stopGuaranteed` is returned as `boolean`). This V1 response does not expose a `total` or `list` field |
 
 ---
 
@@ -1029,14 +1029,14 @@ Query the margin adjustment history for isolated-margin positions.
 | `startTime` | int64 | Yes | Start timestamp in milliseconds |
 | `endTime` | int64 | Yes | End timestamp in milliseconds |
 | `pageIndex` | int64 | Yes | Page number, default 1 |
-| `pageSize` | int64 | Yes | Page size, max 100 |
+| `pageSize` | int64 | No | Page size, default `10`, max `100` |
 
 **Response `data`:**
 
 | Field | Type | Description |
 |-------|------|-------------|
 | `total` | int | Total records |
-| `list` | array | Array of margin change records |
+| `list` | array | Array of margin change records (descending by `time`, latest first) |
 
 ---
 
@@ -1141,7 +1141,7 @@ Apply for or adjust Virtual Simulated Trading (VST) balance.
 
 ## Common Error Codes
 
-Common gateway error codes applicable to all endpoints:
+Common error codes applicable to all endpoints:
 
 | Code | Description |
 |------|-------------|

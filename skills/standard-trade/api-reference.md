@@ -104,7 +104,7 @@ Query the standard contract account balance. No request parameters required.
 
 ## Common Error Codes
 
-Common gateway error codes applicable to all endpoints:
+Common error codes applicable to all endpoints:
 
 | Code | Description |
 |------|-------------|

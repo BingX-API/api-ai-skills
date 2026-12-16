@@ -184,7 +184,7 @@ Returns historical settled funding-rate records. It does not provide an estimate
 | `endTime` | int64 | No | End time in milliseconds |
 | `limit` | int32 | No | default: 100 maximum: 1000 |
 
-**Response `data` — array of historical funding records:**
+**Response `data` — array of historical funding records (descending by `fundingTime`, latest first; omitting `startTime` and `endTime` returns the latest `100` settled records by default):**
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -211,10 +211,21 @@ Returns OHLCV candlestick data.
 | `interval` | string | Yes | Candle interval. See values below. |
 | `startTime` | integer | No | Start timestamp (ms). |
 | `endTime` | integer | No | End timestamp (ms). |
-| `limit` | integer | No | Number of candles. Default `500`. Max `1440`. |
+| `limit` | integer | No | Number of candles. Default `500`. Max `1440` for `1m`; max `1000` for `3m`–`1M` (`1000` across all intervals on VST demo). |
+| `timeZone` | string | No | Time zone offset: `0` (UTC+0, default) or `8` (UTC+8). |
 
 **Valid `interval` values:**
 `1m` `3m` `5m` `15m` `30m` `1h` `2h` `4h` `6h` `8h` `12h` `1d` `3d` `1w` `1M`
+
+**Guaranteed Historical Lookback & Query Boundaries (descending order):**
+- `1m`: last **360 days** (max `1440` per request; VST demo: last **14 days**, max `1000`)
+- `3m` / `5m`: last **30 days** (max `1000`)
+- `15m`: last **90 days** (max `1000`)
+- `30m`: last **365 days** (max `1000`)
+- `1h`: last **730 days** (max `1000`)
+- `2h` / `4h` / `6h` / `8h` / `12h`: last **1095 days** (3 years, max `1000`)
+- `1d` / `3d` / `1w` / `1M`: **since symbol listing** (max `1000`)
+- Queries outside the available lookback window return `HTTP 200` with `{"code": 0, "msg": "", "data": []}`. Switch to a coarser interval (e.g., `1h` or `1d`) for longer historical lookbacks.
 
 **Response `data` — array of candle objects:**
 
@@ -368,7 +379,8 @@ This is the documented IP limit, not a guarantee of an exclusive per-endpoint qu
 | `interval` | string | Yes | time interval, refer to field description |
 | `startTime` | int64 | No | Start time in milliseconds |
 | `endTime` | int64 | No | End time in milliseconds |
-| `limit` | int64 | No | Default 500, max 1440 |
+| `limit` | int64 | No | Default `500`. Max `1440` for `1m`; max `1000` for `3m`–`1M`. |
+| `timeZone` | string | No | Time zone offset: `0` (UTC+0, default) or `8` (UTC+8). |
 
 **Response `data` (array of candle objects, not positional arrays):**
 
@@ -383,6 +395,8 @@ This is the documented IP limit, not a guarantee of an exclusive per-endpoint qu
 | `closeTime` | int64 | K-line timestamp, unit milliseconds |
 
 The time fields are `openTime` and `closeTime`; this response does not contain `time`.
+
+**Guaranteed Historical Lookback & Query Boundaries:** Same per-interval guaranteed lookback windows as `/openApi/swap/v3/quote/klines` above (`1m`: 360d, `3m`/`5m`: 30d, `15m`: 90d, `30m`: 365d, `1h`: 730d, `2h`–`12h`: 1095d, `1d`–`1M`: since symbol listing). Out-of-range queries return `HTTP 200` with `{"code": 0, "msg": "", "data": []}`.
 
 **Response example (illustrative structure, not current market data):**
 
@@ -557,7 +571,7 @@ Intervals are half-open `[startTime, endTime)` and returned in chronological ord
 
 ## Common Error Codes
 
-Common gateway errors for public market requests. Authentication errors belong to private APIs; if a public request receives one, verify the endpoint and routing instead of adding credentials or a signature.
+Common errors for public market requests. Authentication errors belong to private APIs; if a public request receives one, verify the endpoint and routing instead of adding credentials or a signature.
 
 | Code | Description |
 |------|-------------|
