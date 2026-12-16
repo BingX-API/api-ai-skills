@@ -321,7 +321,8 @@ The former IP limits for account endpoint group 3 were removed on 2025-12-16. Th
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `symbol` | string | No | Trading pair with hyphen (e.g. `BTC-USDT`). Omit to query all open orders across symbols |
+| `symbol` | string | No | Trading pair with hyphen (e.g. `BTC-USDT`). Omit to query all open orders under the specified `currency` (or all currencies if both are omitted) |
+| `currency` | string | No | Settlement currency: `USDT` or `USDC` (`VST` for demo trading). Omit to query all settlement currencies. For USDT-only perpetual accounts, passing `currency=USDT` is recommended. |
 | `type` | string | No | Order type filter: `LIMIT`, `MARKET`, `STOP_MARKET`, `TAKE_PROFIT_MARKET`, `STOP`, `TAKE_PROFIT`, `TRIGGER_LIMIT`, `TRIGGER_MARKET`, `TRAILING_STOP_MARKET`, `TRAILING_TP_SL` |
 
 **Response `data`:** Array of open order objects; each object has the same fields as "Query Single Open Order Status".

@@ -8,7 +8,7 @@ WEIGHTS = {"fear_greed": 0.30, "funding": 0.25, "oi": 0.25, "ahr999": 0.20}
 
 
 def score_fear_greed(fg) -> tuple:
-    # Accepts a single dict, an upstream history object, or Lindorm rows with
+    # Accepts a single dict, an upstream history object, or tabular rows with
     # extraData as a JSON string.
     if not fg:
         return None, "Fear & Greed Index unavailable"

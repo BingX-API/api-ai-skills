@@ -23,6 +23,7 @@ Returns balance, equity, margin, and PnL summary for the perpetual futures accou
 
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
+| `currency` | string | No | Settlement currency: `USDT` or `USDC` (`VST` for demo trading). Omit to return all settlement currencies. For USDT-only perpetual accounts, passing `currency=USDT` is recommended. |
 
 **Response `data` — array of balance objects:**
 
@@ -74,7 +75,8 @@ Returns current open positions with PnL, liquidation price, leverage, and margin
 
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
-| `symbol` | string | No | Trading pair, e.g. `BTC-USDT`. Omit for all positions. |
+| `symbol` | string | No | Trading pair, e.g. `BTC-USDT`. Omit for all positions under the specified `currency` (or all currencies if both are omitted). |
+| `currency` | string | No | Settlement currency: `USDT` or `USDC` (`VST` for demo trading). Omit to query all settlement currencies. For USDT-only perpetual accounts, passing `currency=USDT` is recommended. |
 
 **Response `data` — array of position objects:**
 

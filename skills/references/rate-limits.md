@@ -32,11 +32,22 @@ The following method/path pairs could not be matched exactly to the checked docu
 
 Where no documented UID rate remains, the annotation explicitly says that the rate is not verified. Do not invent a numeric replacement.
 
+## Temporary Block Penalty (`100410`)
+
+- **Rate-limit windows**: UID-scoped signed endpoints are counted on a **1-second** window; IP-scoped endpoints are counted on a **10-second** window.
+- **Fixed 300-second (5-minute) penalty**: Exceeding an endpoint's rate limit **once** within the window immediately writes a **300-second (5-minute)** temporary block in the gateway (both UID-scoped and IP-scoped limits use the same 300s duration), returning business code `100410`.
+- **Per-endpoint isolation**: Blocks are isolated per endpoint. Other endpoints under the same UID or IP remain unaffected.
+- **Non-extending countdown**: Continuing to send requests during the 300-second cooldown **does not reset or extend** the penalty timer; the gateway keeps returning the remaining countdown. Clients must still pause immediately until unblocked to avoid network firewall protection (HTTP `418` / `403`).
+- **Response headers**:
+  - `X-RateLimit-Requests-Remain`: remaining requests in the current window.
+  - `X-RateLimit-Requests-Expire`: remaining time until the current window expires (milliseconds, `ms`).
+  - `Retry-After`: remaining temporary block duration (seconds, `s`) when `100410` is active.
+
 ## Client Behavior
 
 - Respect documented UID limits and any independently confirmed gateway limits.
 - Do not configure IP token buckets from documentation group identifiers.
-- On a rate-limit response, use bounded exponential backoff with jitter and honor retry guidance when supplied by the service.
+- On a `100410` rate-limit temporary block (fixed **300s / 5-minute** per-endpoint block; non-extending countdown), honor the standard HTTP `Retry-After` response header (seconds) and the unblock timestamp/countdown in `msg` (`Rate limit exceeded. Please retry after <unblockAtMs> (in <seconds>s).`); on a `109429` error-burst block, back off until `can retry after time: <ms>` in `msg`. Otherwise use bounded exponential backoff with jitter.
 - Do not blindly retry order placement or other writes after an ambiguous response; reconcile order state first.
 - Keep REST endpoint policies separate from WebSocket connection and subscription policies. REST group identifiers do not specify WebSocket frame rates.
 

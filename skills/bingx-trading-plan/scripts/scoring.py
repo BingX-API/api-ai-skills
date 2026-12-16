@@ -24,11 +24,11 @@ def parse_row_extra(row: dict) -> dict:
     return merged
 
 
-def extract_lindorm_rows(payload) -> list[dict]:
+def extract_analytics_rows(payload) -> list[dict]:
     if isinstance(payload, list):
         rows = []
         for item in payload:
-            rows.extend(extract_lindorm_rows(item))
+            rows.extend(extract_analytics_rows(item))
         return rows
 
     if not isinstance(payload, dict):
@@ -44,15 +44,15 @@ def extract_lindorm_rows(payload) -> list[dict]:
     nested = []
     for value in payload.values():
         if isinstance(value, (dict, list)):
-            nested.extend(extract_lindorm_rows(value))
+            nested.extend(extract_analytics_rows(value))
     if nested:
         return nested
     return [payload]
 
 
-def parse_lindorm_rows(payload) -> dict:
+def parse_analytics_rows(payload) -> dict:
     merged = {}
-    for row in extract_lindorm_rows(payload):
+    for row in extract_analytics_rows(payload):
         if isinstance(row, dict):
             merged.update(row)
     return merged
@@ -89,7 +89,7 @@ def score_funding(market: dict) -> int:
 def score_sentiment(sentiment: dict) -> int:
     if not sentiment:
         return 0
-    sentiment = parse_lindorm_rows(sentiment)
+    sentiment = parse_analytics_rows(sentiment)
     ratio_weights = [
         ("global_account_long_short_ratio", 0.30),
         ("top_account_long_short_ratio", 0.30),
@@ -112,8 +112,8 @@ def score_sentiment(sentiment: dict) -> int:
 def score_liquidation(sentiment: dict, market: dict | None = None) -> int:
     if not sentiment:
         return 0
-    rows = extract_lindorm_rows(sentiment)
-    sentiment = parse_lindorm_rows(sentiment)
+    rows = extract_analytics_rows(sentiment)
+    sentiment = parse_analytics_rows(sentiment)
 
     # Dense liquidation above price is bullish pressure; dense liquidation below is bearish pressure.
     liq_above = float(sentiment.get("liqAbove", 0) or 0)

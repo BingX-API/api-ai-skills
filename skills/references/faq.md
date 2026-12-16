@@ -2,6 +2,14 @@
 
 Synced with the official BingX OpenAPI FAQ (`/docs/sign-auth/sign-faq`), sorted by most recently updated first.
 
+## How can USDT-only perpetual quant clients optimize efficiency when querying positions, open orders, and balances?
+
+_Updated: 2026-12-16_
+
+1. **Explicitly pass `currency=USDT`**: When calling `GET /openApi/swap/v2/user/positions`, `GET /openApi/swap/v2/trade/openOrders`, or `GET /openApi/swap/v3/user/balance`, clients trading USDT-margined perpetual contracts only are recommended to pass `currency=USDT` (or specify `symbol`, e.g., `BTC-USDT`, for single-pair queries) to return only the required settlement currency data and reduce payload size.
+2. **Prefer private WebSocket streams**: Subscribe to private WebSocket streams (`ACCOUNT_UPDATE` and `ORDER_TRADE_UPDATE`) for real-time state updates and use REST polling only for reconnect or low-frequency reconciliation.
+3. **Pace periodic REST polling smoothly**: When scheduling periodic REST queries, maintain a reasonable polling interval and spread requests evenly.
+
 ## How do I test with VST Demo Trading via API? What are the base URLs and how do I get demo funds?
 
 _Updated: 2026-12-15_
@@ -75,6 +83,14 @@ These three codes indicate distinct risk-control or account-limit conditions:
 109403 (Futures risk forbidden): Triggered by abnormal trading behavior such as excessive cancel-to-fill ratios or aggressive top-of-book quoting. Reduce cancellation frequency and retry after the restriction lifts, or contact support with your UID if it persists.
 100441 (Spot account abnormal / KYC required): Indicates account status restriction or pending advanced identity verification (KYC). Complete verification in your BingX account settings or contact support.
 112414 (Platform total position limit reached): Your total position notional has reached the platform limit. Reduce existing positions or lower your order size before opening new positions.
+
+## How long is the penalty when rate-limited (100410)? Does it affect other endpoints or extend the block if I keep retrying?
+
+_Updated: 2026-12-16_
+
+1. Fixed 300-second (5-minute) temporary block: Exceeding either a UID-scoped limit (1s window) or an IP-scoped limit (10s window) once immediately triggers a 300-second (5-minute) temporary block returning error code `100410`.
+2. Per-endpoint isolation: The block only applies to the specific throttled endpoint; other endpoints under the same UID or IP remain unaffected.
+3. Non-extending countdown: Retrying during the 300-second cooldown does not reset or extend the timer. The gateway returns the remaining wait time in both the HTTP `Retry-After` header (seconds) and `msg` (`Rate limit exceeded. Please retry after <ms> (in <s>s).`). Honor `Retry-After` and stop tight-loop retries to avoid firewall HTTP `418` responses.
 
 ## Are rate limits shared between VST Demo Trading and live trading? How do rate limits work when multiple accounts share one server IP?
 

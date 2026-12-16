@@ -1,9 +1,9 @@
 ---
 name: bingx-trading-plan
-description: Use when the user asks for a BingX perpetual futures trading plan, entry/exit strategy, position sizing, risk management, stop-loss/take-profit levels, or conservative/steady/aggressive plans. It builds a 6-dimension trade score from market data, technical analysis, funding, long-short ratios, top position long-short ratio, and liquidation heatmap pressure.
+description: Use when the user asks for a BingX perpetual futures trading plan, entry/exit strategy, position sizing, risk management, stop-loss/take-profit levels, or conservative/steady/aggressive plans. It builds a 6-dimension trade score from market data, technical analysis, funding, open interest, and optional sentiment/liquidation metrics.
 metadata:
   author: BingX
-  version: "1.1.0"
+  version: "1.2.0"
   agent:
     requires:
       bins: ["python3"]
@@ -13,23 +13,21 @@ metadata:
 
 # BingX Trading Plan
 
-**Base URLs:** `https://open-api.bingx.com`, `https://ox-bigdata-api.houtai.io` | **Authentication:** BingX public market endpoints do not require HMAC signing. Lindorm endpoints require platform-provided `access_token` and `proxy_user` headers; never hard-code credentials.
+**Base URL:** `https://open-api.bingx.com` | **Authentication:** BingX public market endpoints do not require HMAC signing. Include `X-SOURCE-KEY: BX-AI-SKILL` on BingX Open API requests.
 
 ## Quick Reference
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
-| `/api/lindorm/v1/ai/kline/query` | POST | Lindorm query for long-short ratios and liquidation heatmap |
-| `/api/lindorm/v1/ai/day/query` | POST | Lindorm daily query for Fear & Greed when needed |
 | `/openApi/swap/v3/quote/klines` | GET | Klines for price context and ATR-style risk sizing |
-| `/openApi/swap/v2/quote/premiumIndex` | GET | Funding rate for sentiment and crowding |
-| `/openApi/swap/v2/quote/depth` | GET | Order book depth for entry context |
+| `/openApi/swap/v2/quote/premiumIndex` | GET | Funding rate and mark price for crowding context |
+| `/openApi/swap/v2/quote/depth` | GET | Order book depth for entry and liquidity context |
+| `/openApi/swap/v2/quote/openInterest` | GET | Current open interest for positioning context |
 
 ## Quick Start
 
 ```typescript
 const BINGX_BASE_URL = "https://open-api.bingx.com";
-const LINDORM_BASE_URL = "https://ox-bigdata-api.houtai.io";
 const BASE_URLS = [BINGX_BASE_URL];
 
 function isNetworkOrTimeout(error: unknown): boolean {
@@ -58,46 +56,11 @@ async function fetchJson(url: string, init: RequestInit = {}): Promise<any> {
   }
   throw lastError instanceof Error ? new Error(`BingX error network: ${lastError.message}`) : new Error("BingX error network");
 }
-
-async function queryKlineLindorm(indicatorType: string, symbol = "BTCUSDT", interval = "4h", size = "20") {
-  const accessToken = process.env.LINDORM_ACCESS_TOKEN;
-  const proxyUser = process.env.LINDORM_PROXY_USER || "space_232";
-  return fetchJson(`${LINDORM_BASE_URL}/api/lindorm/v1/ai/kline/query`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "access_token": accessToken || "",
-      "proxy_user": proxyUser,
-    },
-    body: JSON.stringify({ indicatorType, symbol, interval, offset: "0", size }),
-  });
-}
 ```
 
 ## Common Calls
 
-**Get global account long-short ratio:**
-```typescript
-const globalRatio = await queryKlineLindorm("global_ls_ratio", "BTCUSDT", "4h", "20");
-```
-
-**Get top account long-short ratio:**
-```typescript
-const topAccountRatio = await queryKlineLindorm("top_ls_ratio", "BTCUSDT", "4h", "20");
-```
-
-**Get top position long-short ratio:**
-```typescript
-const topPositionRatio = await queryKlineLindorm("top_position_ls_ratio", "BTCUSDT", "4h", "20");
-```
-
-**Get liquidation heatmap:**
-```typescript
-const coin = "BTCUSDT".replace(/USDT$/, "");
-const liquidationHeatmap = await queryKlineLindorm("liquidation_aggregated_heatmap", coin, "3d", "100");
-```
-
-**Get funding rate:**
+**Get funding rate & mark price:**
 ```typescript
 const funding = await fetchJson(`${BINGX_BASE_URL}/openApi/swap/v2/quote/premiumIndex?symbol=BTC-USDT`);
 ```
@@ -107,6 +70,16 @@ const funding = await fetchJson(`${BINGX_BASE_URL}/openApi/swap/v2/quote/premium
 const klines = await fetchJson(
   `${BINGX_BASE_URL}/openApi/swap/v3/quote/klines?symbol=BTC-USDT&interval=4h&limit=120`
 );
+```
+
+**Get order book depth:**
+```typescript
+const depth = await fetchJson(`${BINGX_BASE_URL}/openApi/swap/v2/quote/depth?symbol=BTC-USDT&limit=20`);
+```
+
+**Get open interest:**
+```typescript
+const oi = await fetchJson(`${BINGX_BASE_URL}/openApi/swap/v2/quote/openInterest?symbol=BTC-USDT`);
 ```
 
 ## Trigger Scenarios
@@ -131,31 +104,23 @@ Extract:
 | risk_tier | `all` | `all`, `conservative`, `steady`, or `aggressive` |
 | account_pct | unset | Optional account exposure mentioned by the user |
 
-Convert the Lindorm symbol to the compact format, for example `BTC-USDT` to `BTCUSDT`.
-
 ### Step 2 - Collect Data
 
 Collect available data in parallel:
 
 | Signal | Source | Status |
 |--------|--------|--------|
-| Price, funding, klines, depth | `bingx-swap-market` endpoints | Available |
+| Price, funding, klines, depth, open interest | `bingx-swap-market` public endpoints | Available |
 | Technical score, support, resistance | `bingx-technical-analysis` | Available |
-| Global long-short ratio | Lindorm `global_ls_ratio` | Available |
-| Top account long-short ratio | Lindorm `top_ls_ratio` | Available |
-| Top position long-short ratio | Lindorm `top_position_ls_ratio` | Available |
-| Liquidation heatmap | Lindorm `liquidation_aggregated_heatmap` | Available as coin-level aggregated data |
+| Long-short ratio & liquidation pressure | Optional user-provided or external analytics JSON | Optional (defaults to neutral `0` when omitted) |
 
-The Lindorm kline query accepts `symbol` and `interval`. Use the user-requested symbol when available. If a requested interval returns empty data, fall back to the default synced interval for that indicator. Current known defaults are `4h` for long-short ratios and `3d` for liquidation heatmap.
-
-For liquidation heatmap, current available data is coin-level aggregated data. Convert the compact pair to a coin symbol, for example `BTCUSDT` to `BTC`, and query `liquidation_aggregated_heatmap` with `interval=3d`. This is suitable for identifying major liquidation zones, but it cannot distinguish exchange-level, contract-level, or pair-level liquidation structure.
+If external long-short ratio or liquidation heatmap metrics are not supplied, pass `{}` to `--sentiment-data` and note in `Data Notes` that sentiment/liquidation dimensions were evaluated neutrally.
 
 ### Step 3 - Build 6-Dimension Score
 
 ```typescript
 import { execFileSync } from "node:child_process";
 import { homedir } from "node:os";
-import { join } from "node:path";
 
 // Use serialized JSON strings from the preceding data steps as individual arguments.
 // Run from this skill directory; this child receives no API credentials.
@@ -173,7 +138,7 @@ const output = execFileSync("python3", [
   env: { PATH: process.env.PATH, HOME: homedir(), LANG: "en_US.UTF-8" } });
 ```
 
-Expected `sentiment-data` can include:
+Optional `sentiment-data` JSON fields (pass `{}` if unavailable):
 
 ```json
 {
@@ -181,8 +146,7 @@ Expected `sentiment-data` can include:
   "top_account_long_short_ratio": 1.38,
   "top_position_long_short_ratio": 1.54,
   "liqAbove": 320000,
-  "liqBelow": 120000,
-  "liquidation_note": "Aggregated coin-level heatmap is used; pair-level liquidation structure is not available."
+  "liqBelow": 120000
 }
 ```
 
@@ -191,7 +155,6 @@ Expected `sentiment-data` can include:
 ```typescript
 import { execFileSync } from "node:child_process";
 import { homedir } from "node:os";
-import { join } from "node:path";
 
 // Use serialized JSON strings from the preceding data steps as individual arguments.
 // Run from this skill directory; this child receives no API credentials.
@@ -278,9 +241,5 @@ This is a market analysis reference, not investment advice. Control risk and res
 ## Agent Interaction Rules
 
 - This skill produces analysis only. It must not place, cancel, or modify orders.
-- Do not depend on a separate market sentiment skill; collect long-short ratio signals through Lindorm.
-- Use Lindorm `global_ls_ratio` for global account long-short ratio.
-- Use Lindorm `top_ls_ratio` only as top account long-short ratio. Do not label it as top position long-short ratio.
-- Use Lindorm `top_position_ls_ratio` for top position long-short ratio.
-- Use Lindorm `liquidation_aggregated_heatmap` for coin-level aggregated liquidation heatmap and disclose that pair-level liquidation structure is not available.
-- Current Lindorm data is synchronized for Binance only. Do not expose exchange selection.
+- Rely on BingX public market endpoints (`https://open-api.bingx.com`) for core market data, funding rate, depth, and open interest.
+- When optional long-short ratio or liquidation heatmap inputs are unavailable, explicitly state in `Data Notes` that those dimensions default to neutral rather than fabricating numbers.
