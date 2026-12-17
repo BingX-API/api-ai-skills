@@ -2,6 +2,14 @@
 
 Synced with the official BingX OpenAPI FAQ (`/docs/sign-auth/sign-faq`), sorted by most recently updated first.
 
+## How can I safely test USDT-M perpetual order quantity precision and MARKET order size limits? Does `/v2/trade/order/test` validate margin or min/max rules?
+
+_Updated: 2026-12-17_
+
+1. **Scope & permissions of `POST /openApi/swap/v2/trade/order/test`**: This test endpoint requires a signed request with Perpetual Futures Trading permission enabled (it does not freeze margin or create a real order), and validates signature, request parameter binding, and symbol validity—it does not check account margin, available positions, quantity precision, or min/max order limits. For full end-to-end risk-free validation, send orders to `POST /openApi/swap/v2/trade/order` on VST Demo (`https://open-api-vst.bingx.com`).
+2. **Quantity precision & minimum order rules**: Extra decimal places beyond a contract's `quantityPrecision` (from `GET /openApi/swap/v2/quote/contracts`) are truncated down to the step size rather than rejected. Opening orders must still satisfy both `tradeMinQuantity` and `tradeMinUSDT` (violations return `101400` / `101414`, distinct from insufficient margin `101204` / `101253` and insufficient closeable position `101205` / `101206`).
+3. **`MARKET` max order size**: USDT-M perpetuals do not enforce a fixed static per-order max quantity cap; maximum executable size is governed by available margin, current leverage-tier max position notional (`GET /openApi/swap/v2/trade/leverage`), and market-order slippage protection.
+
 ## How can USDT-only perpetual quant clients optimize efficiency when querying positions, open orders, and balances?
 
 _Updated: 2026-12-16_

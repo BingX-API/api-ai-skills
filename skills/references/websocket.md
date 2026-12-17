@@ -110,7 +110,9 @@ ws.onmessage = (event) => {
 ### 关键注意事项
 
 - Listen Key **有效期 1 小时**，过期后连接将收到 `listenKeyExpired` 事件推送
-- 建议每 **30 分钟** 调用延期接口保活
+- 同一 UID 重复调用 `POST /openApi/user/auth/userDataStream` 会复用并续期当前有效的同一个 `listenKey`；支持同一 UID 同时建立多条私有 WebSocket 连接（热备双连各自独立接收全部账户与订单推送）
+- **热备切换注意**：下线旧连接时只需关闭旧 WebSocket 传输连接，**切勿在备用连接仍共享同一 `listenKey` 时调用 `DELETE /openApi/user/auth/userDataStream`**，否则会导致该 UID 下所有在线连接收到 `listenKeyExpired` 并断连
+- 建议每 **25–30 分钟** 调用延期接口保活，重连后务必立即通过 REST 快照（`balance`/`positions`/`openOrders`）补齐状态（详见 [`quant-reliability.md`](quant-reliability.md) 与 [`swap-reconciliation.md`](swap-reconciliation.md)）
 - 生成/延期/删除操作均需要 HMAC SHA256 签名鉴权（参见 [`authentication.md`](authentication.md)）
 - 请求头必须携带 `X-BX-APIKEY`
 
