@@ -2,6 +2,24 @@
 
 Synced with the official BingX OpenAPI FAQ (`/docs/sign-auth/sign-faq`), sorted by most recently updated first.
 
+## How should I reconnect after a WebSocket disconnection, and how can I backfill missed messages via REST API?
+
+_Updated: 2026-12-17_
+
+WebSocket streams deliver real-time push events and do not automatically replay messages missed while disconnected. To keep local market data and account state consistent, follow the standard workflow: **exponential-backoff reconnect → buffer new events → REST snapshot & time-window backfill → idempotent merge**:
+
+1. **Disconnect detection & reconnect strategy**: Monitor heartbeat timeouts on the client side (for example, treat the connection as broken if no server `Ping` or frame arrives for 20–30 seconds), then reconnect using exponential backoff with jitter (e.g. `1s → 2s → 4s → 8s`, capped at `30s`) and re-send your subscriptions. For private user data streams, if the outage approaches or exceeds 60 minutes or `PUT /openApi/user/auth/userDataStream` fails, call `POST /openApi/user/auth/userDataStream` to obtain a fresh ListenKey before reconnecting (extend every 30 minutes during normal operation).
+2. **Subscribe and buffer first, then backfill via REST**: Immediately after reconnecting and re-subscribing, buffer incoming WebSocket events in memory before calling REST endpoints for snapshots or gap history. Once REST reconciliation finishes, replay only buffered events newer than the REST snapshot version or timestamp so no events are lost across the handoff boundary.
+3. **REST backfill endpoints for public market streams**:
+   - **Depth / Local OrderBook (`@incrDepth`, `@depth`)**: Fetch a fresh full depth snapshot to rebuild the local book (USDT-M: `GET /openApi/swap/v2/quote/depth`, Coin-M: `GET /openApi/cswap/v1/market/depth`, Spot: `GET /openApi/spot/v1/market/depth`), discard buffered frames with `lastUpdateId <= snapshot lastUpdateId`, then apply subsequent updates in order.
+   - **K-Lines (`@kline_*`)**: Query from the last received candle timestamp (overlapping 1–2 bars earlier) as `startTime` via `GET /openApi/swap/v3/quote/klines` (USDT-M), `GET /openApi/cswap/v1/market/klines` (Coin-M), or `GET /openApi/spot/v2/market/kline` (Spot), deduplicating by candle open timestamp.
+   - **Trades (`@trade`)**: Fetch recent trades via `GET /openApi/swap/v2/quote/trades` (USDT-M) or `GET /openApi/spot/v1/market/trades` (Spot) and deduplicate by trade ID.
+4. **REST backfill endpoints for private order & account streams** (set `startTime` 10–30 seconds before the disconnect timestamp to cover boundary overlap):
+   - **USDT-M Perpetual**: Rebuild current state with `GET /openApi/swap/v2/trade/openOrders`, `GET /openApi/swap/v2/user/positions`, and `GET /openApi/swap/v3/user/balance` (pass `currency=USDT` if trading USDT contracts only); then backfill orders filled or cancelled during the outage via `GET /openApi/swap/v2/trade/allOrders` and `GET /openApi/swap/v2/trade/fillHistory` (or query specific orders via `GET /openApi/swap/v2/trade/order` with `orderId` / `clientOrderId`).
+   - **Coin-M Perpetual**: Rebuild state with `GET /openApi/cswap/v1/trade/openOrders`, `GET /openApi/cswap/v1/user/positions`, and `GET /openApi/cswap/v1/user/balance`, and backfill completed orders via `GET /openApi/cswap/v1/trade/orderHistory`.
+   - **Spot**: Rebuild state with `GET /openApi/spot/v1/trade/openOrders` and `GET /openApi/spot/v1/account/balance`, and backfill filled/cancelled orders and executions via `GET /openApi/spot/v1/trade/historyOrders` and `GET /openApi/spot/v1/trade/myTrades`.
+5. **Rate-limit & idempotency best practices**: When recovering many symbols simultaneously, pace REST backfill requests in batches to avoid triggering rate limit `100410`; always deduplicate merged records using `orderId`, `tradeId`, `lastUpdateId`, or `updateTime` so strategy state machines never double-count fills or duplicate orders.
+
 ## How can I safely test USDT-M perpetual order quantity precision and MARKET order size limits? Does `/v2/trade/order/test` validate margin or min/max rules?
 
 _Updated: 2026-12-17_

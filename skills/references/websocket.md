@@ -33,20 +33,31 @@ function decompress(data: ArrayBuffer): string {
 
 ## Ping/Pong 心跳
 
-服务端会定期发送文本消息 `Ping`（解压后的字符串）。客户端收到后 **必须** 立即回复文本消息 `Pong`，否则连接将被服务端断开。
+服务端会定期发送经过 GZIP 压缩的心跳消息，客户端收到后 **必须** 立即按对应格式回复，否则连接将被服务端断开：
+- **U 本位永续（Swap）**：服务端发纯文本 `"Ping"`，客户端回复纯文本 `"Pong"`；
+- **现货（Spot）与币本位（Coin-M）**：服务端发 JSON `{"ping":"<id>","time":"..."}`，客户端回复 `{"pong":"<id>","time":"..."}`（保留原 `ping` ID 及 `time` 字段）。
 
 ```typescript
 ws.onmessage = (event) => {
-  const text = decompress(event.data);
+  const text = decompress(event.data).trim();
   if (text === "Ping") {
     ws.send("Pong");
     return;
   }
+  try {
+    const obj = JSON.parse(text);
+    if (obj && typeof obj === "object" && "ping" in obj) {
+      const pong: Record<string, unknown> = { pong: obj.ping };
+      if ("time" in obj) pong.time = obj.time;
+      ws.send(JSON.stringify(pong));
+      return;
+    }
+  } catch {
+    // 非 JSON 帧继续交由业务处理
+  }
   // 处理业务消息...
 };
 ```
-
-> **注意**：Swap 端点的心跳消息为精确字符串 `Ping`（首字母大写）；Spot 和 Coin-M 端点可能包含小写形式，建议用 `text.includes("ping") || text === "Ping"` 进行匹配。
 
 ---
 
@@ -134,8 +145,13 @@ These rules are not a shared sequencing contract for Spot or Coin-M. Consult eac
 ```typescript
 import * as pako from "pako";
 
-function decompress(data: ArrayBuffer): string {
-  return new TextDecoder("utf-8").decode(pako.ungzip(new Uint8Array(data)));
+function decompress(data: ArrayBuffer | string): string {
+  if (typeof data === "string") return data;
+  const bytes = new Uint8Array(data);
+  if (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) {
+    return new TextDecoder("utf-8").decode(pako.ungzip(bytes));
+  }
+  return new TextDecoder("utf-8").decode(bytes);
 }
 
 function connectBingXWS(
@@ -157,13 +173,20 @@ function connectBingXWS(
   };
 
   ws.onmessage = (event) => {
-    const text = decompress(event.data as ArrayBuffer);
-    if (text === "Ping" || text.includes("ping")) {
+    const text = decompress(event.data as ArrayBuffer | string).trim();
+    if (text === "Ping") {
       ws.send("Pong");
       return;
     }
     try {
-      onMessage(JSON.parse(text));
+      const parsed = JSON.parse(text);
+      if (parsed && typeof parsed === "object" && "ping" in parsed) {
+        const pong: Record<string, unknown> = { pong: (parsed as Record<string, unknown>).ping };
+        if ("time" in parsed) pong.time = (parsed as Record<string, unknown>).time;
+        ws.send(JSON.stringify(pong));
+        return;
+      }
+      onMessage(parsed);
     } catch {
       onMessage(text);
     }

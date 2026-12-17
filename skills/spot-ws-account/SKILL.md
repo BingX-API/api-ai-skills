@@ -124,13 +124,20 @@ function connectSpotWsAccount(
   };
 
   ws.onmessage = (event) => {
-    const text = decompress(event.data as ArrayBuffer);
-    if (text.includes("ping") || text === "Ping") {
+    const text = decompress(event.data as ArrayBuffer).trim();
+    if (text === "Ping") {
       ws.send("Pong");
       return;
     }
     try {
-      onEvent(JSON.parse(text));
+      const parsed = JSON.parse(text);
+      if (parsed && typeof parsed === "object" && "ping" in parsed) {
+        const pong: Record<string, unknown> = { pong: parsed.ping };
+        if ("time" in parsed) pong.time = parsed.time;
+        ws.send(JSON.stringify(pong));
+        return;
+      }
+      onEvent(parsed);
     } catch {
       onEvent(text);
     }
