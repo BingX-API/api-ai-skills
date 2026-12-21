@@ -131,7 +131,7 @@ ws.onmessage = (event) => {
 
 ## USDT-M Incremental Depth
 
-For USDT-M `{symbol}@incrDepth`, follow the [channel-specific initialization and recovery rules](../swap-ws-market/api-reference.md#how-to-maintain-incremental-depth-locally). Initialize only from an actual `action=all` snapshot on the connection carrying the active subscription. For recovery, prefer a new connection and wait for its snapshot; snapshot delivery is not guaranteed. Old-connection snapshots, unsubscribe-phase snapshots, and acknowledgements do not establish recovery. `lastUpdateId` alone cannot verify completeness; a fixed-size buffer cannot guarantee recovery.
+For USDT-M `{symbol}@incrDepth`, follow the [channel-specific initialization and recovery rules](../swap-ws-market/api-reference.md#how-to-maintain-incremental-depth-locally). Initialize only from an actual `action=all` snapshot on the connection carrying the active subscription; in normal streaming, subsequent `action=update` frames advance `lastUpdateId` consecutively (`N -> N+1`). On disconnect or `lastUpdateId` discontinuity, prefer a new connection and wait for its `action=all` snapshot; snapshot delivery is not guaranteed. Old-connection snapshots and acknowledgements do not establish recovery, and a fixed-size buffer cannot guarantee recovery.
 
 These rules are not a shared sequencing contract for Spot or Coin-M. Consult each product's reference separately; do not extrapolate USDT-M behavior to other channels.
 

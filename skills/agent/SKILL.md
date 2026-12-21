@@ -5,7 +5,7 @@ description: BingX Agent (affiliate/broker) management — query invited users, 
 
 # BingX Agent
 
-Authenticated read-only endpoints for BingX Agent (affiliate/broker) data. All endpoints require HMAC SHA256 signature authentication.
+Authenticated read-only endpoints for BingX Agent (affiliate/broker) data. All endpoints require HMAC SHA256 signature authentication using the **Main Account API Key** (sub-account API keys will not return main-account invited users or commission records).
 
 **Base URLs:** see [`references/base-urls.md`](../references/base-urls.md) | **Authentication:** see [`references/authentication.md`](../references/authentication.md)
 

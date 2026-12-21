@@ -29,7 +29,7 @@ Returns balance, equity, margin, and PnL summary for the perpetual futures accou
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `userId` | string | User ID (partially masked) |
+| `userId` | string | Long-format unique account ID (typically a 16–19 digit numeric string), mapped 1:1 to `shortUid` with a different numeric value; use `shortUid` when matching against the profile UID or `/openApi/account/v1/uid` |
 | `asset` | string | Settlement asset, e.g. `USDT` |
 | `balance` | string | Total wallet balance |
 | `equity` | string | Net equity (balance + unrealized PnL) |
@@ -38,6 +38,7 @@ Returns balance, equity, margin, and PnL summary for the perpetual futures accou
 | `availableMargin` | string | Available margin for new orders |
 | `usedMargin` | string | Margin currently in use |
 | `frozenMargin` | string | Frozen/reserved margin |
+| `shortUid` | string | Account short UID (string), matching the BingX profile UID and `data.uid` from `/openApi/account/v1/uid`; recommended for verifying account ownership |
 
 **Example response:**
 
@@ -47,7 +48,7 @@ Returns balance, equity, margin, and PnL summary for the perpetual futures accou
   "msg": "",
   "data": [
     {
-      "userId": "116***295",
+      "userId": "1800000000000000001",
       "asset": "USDT",
       "balance": "194.8212",
       "equity": "196.7431",
@@ -55,7 +56,8 @@ Returns balance, equity, margin, and PnL summary for the perpetual futures accou
       "realizedProfit": "-109.2504",
       "availableMargin": "193.7609",
       "usedMargin": "1.0602",
-      "frozenMargin": "0.0000"
+      "frozenMargin": "0.0000",
+      "shortUid": "10000001"
     }
   ]
 }
@@ -180,8 +182,8 @@ Returns fund flow history for the perpetual futures account.
 |------|------|----------|-------------|
 | `symbol` | string | No | Trading pair, e.g. `BTC-USDT` |
 | `incomeType` | string | No | Fund flow type (see enum below) |
-| `startTime` | int64 | No | Start time in milliseconds |
-| `endTime` | int64 | No | End time in milliseconds |
+| `startTime` | int64 | No | Start time in milliseconds (**inclusive**; filters at second-level precision—use whole-second timestamps ending in `000` for window pagination) |
+| `endTime` | int64 | No | End time in milliseconds (**exclusive**; filters at second-level precision) |
 | `limit` | int64 | No | Number of results. Default `100`, max `1000` |
 
 **`incomeType` Enum:**
@@ -250,8 +252,8 @@ Exports fund flow records as an **Excel file** (binary response, not JSON).
 |------|------|----------|-------------|
 | `symbol` | string | No | Trading pair, e.g. `BTC-USDT` |
 | `incomeType` | string | No | Fund flow type: `TRANSFER`, `REALIZED_PNL`, `FUNDING_FEE`, `TRADING_FEE`, `INSURANCE_CLEAR`, `TRIAL_FUND`, `ADL`, `SYSTEM_DEDUCTION`, `GTD_PRICE` |
-| `startTime` | int64 | No | Start time in milliseconds |
-| `endTime` | int64 | No | End time in milliseconds |
+| `startTime` | int64 | No | Start time in milliseconds (**inclusive**; second-level precision) |
+| `endTime` | int64 | No | End time in milliseconds (**exclusive**; second-level precision) |
 | `limit` | int | No | Number of results. Default `100`, max `1000` |
 
 **Response:** Excel binary file (`.xlsx`). The HTTP response body is the file content directly. Omitting `startTime` and `endTime` exports the last 7 days by default (retention up to 3 months; timestamps older than 3 months are clamped or return empty).

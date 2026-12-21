@@ -689,7 +689,7 @@ Query coin-margined account asset balances.
 | `availableMargin` | string | Available margin |
 | `usedMargin` | string | Used margin |
 | `freezedMargin` | string | Frozen margin |
-| `shortUid` | string | User UID |
+| `shortUid` | string | Account short UID (string), matching the BingX profile UID and `data.uid` from `/openApi/account/v1/uid` |
 
 ---
 

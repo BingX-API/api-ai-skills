@@ -16,8 +16,8 @@ Authenticated endpoints for managing BingX sub-accounts (master account operatio
 | Endpoint | Method | Description | Auth | Body Type |
 |----------|--------|-------------|------|-----------|
 | `/openApi/account/v1/uid` | GET | Query account UID | Yes | — |
-| `/openApi/v1/account/apiPermissions` | GET | Query API Key permissions | Yes | — |
-| `/openApi/v1/account/apiPermissions` | GET | Query API Key restrictions | Yes | — |
+| `/openApi/v1/account/apiPermissions` | GET | Query API Key permissions (returns root JSON object without `code`/`data` wrapper) | Yes | — |
+| `/openApi/v1/account/apiRestrictions` | GET | Query API Key restrictions (returns root JSON object without `code`/`data` wrapper) | Yes | — |
 | `/openApi/account/v1/apiKey/query` | GET | Query API Key info (own or sub-account) | Yes | — |
 | `/openApi/subAccount/v1/create` | POST | Create sub-account | Yes | **JSON** |
 | `/openApi/subAccount/v1/list` | GET | List sub-accounts | Yes | — |

@@ -346,7 +346,7 @@ Query historical transaction records for a trading pair.
 | `timestamp` | int64 | Yes | Current Unix time in milliseconds; no signature required |
 | `recvWindow` | int64 | No | Request validity window in milliseconds |
 | `fromId` | int64 | No | Starting trade ID. Default returns most recent records |
-| `limit` | int | No | Number of results, default 50, max 100 |
+| `limit` | int | No | Number of results, default 500, max 1000 |
 
 **Response `data` (array):**
 

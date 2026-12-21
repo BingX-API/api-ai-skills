@@ -27,7 +27,8 @@ Rate limit: 10/s per UID. API Key permission: **Read**.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `uid` | string | Account UID |
+| `uid` | int64 | Account display/profile short UID (matching the BingX Web/App profile UID and `shortUid` in perpetual balance responses) |
+| `accountStatus` | int | Account status: `0` = Normal, `1` = Deregistered, `2` = Locked |
 
 ---
 
@@ -37,33 +38,32 @@ Rate limit: 10/s per UID. API Key permission: **Read**.
 
 Rate limit: 2/s per UID. API Key permission: **Read**.
 
-**Parameters:** No endpoint-specific parameters.
+> **Note:** On HTTP 200, this endpoint returns the payload JSON object **directly at root** (no `code`/`msg`/`data` wrapper).
 
-**Response `data`:**
+**Parameters:** No endpoint-specific parameters (only standard `timestamp`, `recvWindow`, `signature`).
+
+**Response (root JSON object):**
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `ipRestrict` | bool | Whether IP restriction is enabled |
-| `createTime` | long | API Key creation timestamp (ms) |
-| `enableReading` | bool | Read permission enabled |
-| `enableSpotAndMarginTrading` | bool | Spot & margin trading permission |
-| `enableWithdrawals` | bool | Withdrawal permission |
-| `enableInternalTransfer` | bool | Internal transfer permission |
-| `enableFutures` | bool | Futures trading permission |
-| `permitsUniversalTransfer` | bool | Universal transfer permission |
-| `enableVanillaOptions` | bool | Options trading permission |
+| `apiKey` | string | Queried API Key identifier |
+| `permissions` | int[] | Permission IDs (`1`: Spot trading, `2`: Read, `3`: Futures trading, `4`: Universal transfer, `5`: Withdraw, `7`: Allow intra-sub-account transfer) |
+| `ipAddresses` | string[] | Bound IPv4 whitelist (empty array if unrestricted) |
+| `note` | string | User-defined label/note for this API Key |
 
 ---
 
 ### 1.3 Query API Key Restrictions
 
-`GET /openApi/v1/account/apiPermissions`
+`GET /openApi/v1/account/apiRestrictions`
 
 Rate limit: 2/s per UID. API Key permission: **Read**.
 
+> **Note:** On HTTP 200, this endpoint returns the payload JSON object **directly at root** (no `code`/`msg`/`data` wrapper).
+
 **Parameters:** No endpoint-specific parameters.
 
-**Response `data`:**
+**Response (root JSON object):**
 
 | Field | Type | Description |
 |-------|------|-------------|

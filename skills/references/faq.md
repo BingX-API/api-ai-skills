@@ -2,6 +2,86 @@
 
 Synced with the official BingX OpenAPI FAQ (`/docs/sign-auth/sign-faq`), sorted by most recently updated first.
 
+## Why does `data.uid` from `GET /openApi/account/v1/uid` differ from `userId` in `GET /openApi/swap/v3/user/balance`? What is the difference between `data.uid`, `userId`, and `shortUid`, and how should I verify account ownership?
+
+_Updated: 2026-12-21_
+
+This is expected behavior. The three fields represent the account's public short UID and long-format account ID:
+1. **`data.uid` (`GET /openApi/account/v1/uid`)**: The account's display/profile short UID (returned as a JSON integer, matching the UID shown in the BingX Web/App profile page).
+2. **`shortUid` (`GET /openApi/swap/v3/user/balance` and `GET /openApi/cswap/v1/user/balance`)**: The same display/profile short UID as `data.uid`, formatted as a string.
+3. **`userId` (`GET /openApi/swap/v3/user/balance`)**: The account's long-format unique ID (typically a 16–19 digit numeric string) mapped 1:1 to the short UID. It is expected for `userId` to differ numerically from the profile UID.
+4. **Recommended verification**: Call `GET /openApi/account/v1/uid` and `GET /openApi/swap/v3/user/balance` using the same HMAC-SHA256 signed API Key and compare `String(data.uid) === balance.shortUid` to verify that the returned balance and position data belong to the authenticated account.
+
+## If `GET /openApi/swap/v2/user/income` returns `code: 0` with an empty result (or `null`), or `/openApi/swap/v2/user/income/export` returns an XLSX with only headers, does that guarantee zero fund-flow records? Are `startTime` and `endTime` inclusive?
+
+_Updated: 2026-12-21_
+
+An empty response indicates that no records matched the current query parameters—it does not independently assert total completeness across all scopes:
+1. **Check query filters & account**: Verify `symbol`, `currency` (`USDT` vs `USDC`), `incomeType`, the time range (defaults to the last **7 days** when both `startTime` and `endTime` are omitted, with **3 months** retention), and confirm which account the API Key belongs to via `GET /openApi/account/v1/uid`. To cross-check, query without `incomeType` or compare against `totalFunding` in `GET /openApi/swap/v2/trade/positionHistory` and the BingX web fund-flow page.
+2. **Time boundary semantics (`[startTime, endTime)`)**: `startTime` is **inclusive** and `endTime` is **exclusive**. Although millisecond timestamps are passed, filtering operates at **second-level precision**—use whole-second timestamps (ending in `000`) when paginating consecutive windows, and allow a short buffer after recent executions for ledger settlement.
+
+## Which endpoints provide Liquidation Heatmap, Liquidation Levels/Statistics, Historical Open Interest, and Long/Short Ratios? What are the API Key requirements and rate limits?
+
+_Updated: 2026-12-21_
+
+BingX USDT-M Perpetual provides both public (no API Key required) and read-only signed endpoints for market-intelligence data:
+1. **Public endpoints (no API Key required, 500 requests / 10s per IP)**:
+   - Real-time Open Interest: `GET /openApi/swap/v2/quote/openInterest`
+   - Real-time Funding Rate / Mark Price: `GET /openApi/swap/v2/quote/premiumIndex`
+   - Funding Rate History: `GET /openApi/swap/v2/quote/fundingRate`
+2. **Read-only signed endpoints (require API Key with Read permission; no trading permission required)**:
+   - Liquidation Heatmap (`GET /openApi/swap/v1/liquidation/heatmap`, 1 req/s per UID) and Liquidation Levels (`GET /openApi/swap/v1/liquidation/levels`, 2 req/s per UID): provide estimated liquidation pressure across long/short positions; filtering by specific leverage tiers (e.g., 10x, 25x, 50x, 100x) is not currently supported.
+   - Liquidation Statistics (`GET /openApi/swap/v1/liquidation/statistics`, 2 req/s per UID): note the `/v1/` path (there is no `/v2/` path); individual market-wide liquidation events are not exposed via public REST or WebSocket streams.
+   - Open Interest History (`GET /openApi/swap/v1/openInterest/history`, 2 req/s per UID): supports hourly intervals (refer to `pointInterval` in the response).
+   - Long/Short Ratio History (`GET /openApi/swap/v1/longShortRatio/history`, 2 req/s per UID): supports global accounts, top trader accounts, and top trader positions.
+
+## Do Agent/Partner Open APIs (`/openApi/agent/*`, such as `inviteAccountList` and `commissionDataList`) require the Main Account API Key, or can a Sub-account API Key be used?
+
+_Updated: 2026-12-21_
+
+Use the **Main Account API Key** (read-only permission) when calling Agent/Partner Open APIs:
+1. **Main-account identity binding**: Endpoints such as `GET /openApi/agent/v1/account/inviteAccountList`, `GET /openApi/agent/v1/reward/commissionDataList`, `GET /openApi/agent/v2/reward/commissionDataList`, `GET /openApi/agent/v1/reward/channelCommissionList`, `GET /openApi/agent/v1/reward/third/commissionDataList`, and `GET /openApi/agent/v1/asset/partnerData` query affiliate relationships and commission records directly under the authenticated API Key's UID.
+2. **Sub-account API Key behavior**: Calling these endpoints with a Sub-account API Key evaluates the sub-account UID rather than the parent agent account, which returns empty invited-user or commission lists.
+
+## Can Spot or Perpetual Futures copy-trading lead traders open copy-trade positions via Open API? Will regular API orders be copied by followers?
+
+_Updated: 2026-12-20_
+
+Copy-trading support via Open API differs between Spot and Perpetual Futures:
+1. **Spot Copy Trading**: Spot Copy Trading endpoints (`/openApi/copyTrading/v1/spot/*`) only support selling/closing existing copy-trade buy orders (`POST /openApi/copyTrading/v1/spot/trader/sellOrder`) and querying trader overview, profit, and order history. Opening new Spot copy-trade buy orders is not supported via API and must be performed in the BingX App or Web interface. Regular Spot orders placed via `POST /openApi/spot/v1/trade/order` are **not** copied by followers.
+2. **Perpetual Futures Copy Trading**: Eligible Futures lead traders can open copy-trade positions using the standard USDT-M Perpetual order endpoint (`POST /openApi/swap/v2/trade/order`) on supported pairs (queryable via `GET /openApi/copyTrading/v1/PFutures/tradingPairs`), and manage, close, or set TP/SL on traced orders via `/openApi/copyTrading/v1/swap/trace/*`.
+
+## Why do a few endpoints such as `GET /openApi/v1/account/apiPermissions` return HTTP 200 without top-level `code` and `data` fields in the JSON response?
+
+_Updated: 2026-12-20_
+
+A small number of legacy account-permission endpoints return the payload object directly at the JSON root instead of the standard `{"code": 0, "msg": "", "data": ...}` wrapper:
+1. **Direct-object endpoints**: `GET /openApi/v1/account/apiPermissions` returns `{"apiKey": "...", "permissions": [...], "ipAddresses": [...], "note": "..."}` directly, and `GET /openApi/v1/account/apiRestrictions` returns `{"ipRestrict": true, "createTime": ..., ...}` directly.
+2. **Client parsing guidance**: When calling these endpoints, verify HTTP status `200` and check the expected root-level business fields (such as `permissions` or `ipRestrict`) rather than asserting a mandatory top-level `code == 0` field across every endpoint.
+
+## How can I determine from a WebSocket K-line message (@kline_*) that a candle has closed and its OHLCV data will no longer change?
+
+_Updated: 2026-12-19_
+
+BingX WebSocket K-line streams (`@kline_<interval>`) push live updates for the active candle period and do not include a separate boolean close flag (such as `isClosed`). Clients should detect candle finalization by tracking the candle period timestamp:
+1. **Timestamp fields by product line**: USDT-M Perpetual uses `data[].T` (candle timestamp in ms); Spot uses `K.t` (candle open time in ms) and `K.T` (candle close time in ms); Coin-M Perpetual uses `data[].t` (candle open time in ms).
+2. **Rollover detection logic**: Store the active candle's timestamp in memory (`prevTs`). When a subsequent message arrives with a newer candle timestamp (`ts > prevTs`), the previous candle has closed and its OHLCV values will no longer change.
+3. **Low-activity boundary & REST verification**: During quiet market periods where the next bar has not yet produced a trade update, track elapsed time against the candle close boundary (`K.T` or `openTime + interval`) and optionally reconcile the closed bar via REST (`GET /openApi/swap/v3/quote/klines`, `GET /openApi/cswap/v1/market/klines`, or `GET /openApi/spot/v2/market/kline`), pacing requests to avoid rate limit `100410`.
+## Can an API Key enable Perpetual Futures Trading only for VST Demo Trading without affecting my live account?
+
+_Updated: 2026-12-19_
+
+API Key permissions do not have a separate toggle for VST Demo Trading versus Live Trading:
+1. **Shared key permissions, endpoint-based routing**: Enabling Perpetual Futures Trading on an API Key allows it to trade on both Live and VST Demo environments. Which environment receives the order is determined solely by the Base URL you call (`https://open-api.bingx.com` for Live vs. `https://open-api-vst.bingx.com` for VST Demo).
+2. **Risk isolation recommendation**: To prevent test scripts from accidentally placing live orders, create a dedicated sub-account and separate API Key for testing, verify the configured Base URL before enabling trading permissions, and bind strict IP whitelists.
+## What should I do if I forgot to save my API Secret after creating an API Key? Can I view it again later?
+
+_Updated: 2026-12-19_
+
+For account security, your API Secret is displayed only once when the API Key is created and cannot be retrieved afterward:
+1. **One-time display**: After closing or refreshing the creation modal, only the API Key remains visible in the API Management console.
+2. **Recovery steps**: Create a new API Key in the API Management console and store both the new API Key and API Secret securely. Once your application is updated and verified with the new credentials, delete the old API Key.
+
 ## How should I reconnect after a WebSocket disconnection, and how can I backfill missed messages via REST API?
 
 _Updated: 2026-12-17_
