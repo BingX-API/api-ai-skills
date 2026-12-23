@@ -2,6 +2,26 @@
 
 Synced with the official BingX OpenAPI FAQ (`/docs/sign-auth/sign-faq`), sorted by most recently updated first.
 
+## What is BingX Fast API (OAuth 2.0 Quick Connect)? Who can apply, and what are the integration flow and required materials?
+
+_Updated: 2026-12-23_
+
+1. **Overview & Eligibility**: Fast API is an OAuth 2.0 one-click authorization solution exclusively for **approved BingX API Brokers**. Complete API Broker onboarding first on the docs portal **Broker** page (`https://developers.bingx.com/api-docs/en?view=broker`, Chinese: `https://developers.bingx.com/api-docs/zh-TW?view=broker`), then apply for Fast API OAuth credentials (`client_id` / `client_secret`). Approved credentials are delivered via email.
+2. **Standard OAuth 2.0 Integration Flow**:
+   - The user initiates connection on the Broker platform and is redirected to the BingX OAuth page (`https://bingx.com/broker/oauth`) to sign in and grant consent.
+   - After consent, BingX redirects back to the Broker's registered OAuth Redirect URL with an authorization `code`.
+   - The Broker backend exchanges the `code` for an `access_token` via `https://plat-oauth.bingx.com`.
+   - Using the `access_token`, the Broker backend calls `open-api-info` on `https://plat-oauth.bingx.com` to retrieve the user's Open API `apikey` and `apisecret`, then sends signed trading requests carrying `X-BX-APIKEY` and the approved `X-SOURCE-KEY` header.
+3. **Application Materials & Security Requirements**: Prepare your Platform name, Brand name, Logo URL (optional), BingX long UID (used for Broker onboarding), Email (for receiving credentials), OAuth Redirect URL, API Key Redirect URL, and **Egress IP Whitelist**. Valid static IPv4/IPv6 addresses or CIDR ranges are required; wildcard whole-internet ranges (`0.0.0.0/0` or `::/0`) are strictly prohibited. See also the Broker page (`https://developers.bingx.com/api-docs/en?view=broker#fast-api`).
+
+## Does VST simulated trading share API Keys with live trading? Why do `apiPermissions` / `apiRestrictions` omit `code`? How do I query max leverage per perpetual symbol?
+
+_Updated: 2026-12-23_
+
+1. **Shared API Keys for VST**: VST simulated trading (`https://open-api-vst.bingx.com`) uses the exact same API Keys and permission configuration as live trading. New keys default to Read-only; enable **Read + Perpetual Futures** permissions for VST swap trading (Spot, Transfer, and Withdraw permissions are not needed).
+2. **Root JSON response without `{code, msg, data}`**: On HTTP 200, `GET /openApi/v1/account/apiPermissions` and `GET /openApi/v1/account/apiRestrictions` return the permission JSON object directly at root (no top-level `code` field). Parse root fields directly instead of checking `code === 0`.
+3. **Max leverage per perpetual symbol (authenticated, account-specific)**: Leverage limits are **account-scoped authenticated data** — maximum allowed leverage varies by account and account tier. Consequently, the public `GET /openApi/swap/v2/quote/contracts` endpoint returns only market-wide specifications (precision, min qty, status) and does not expose leverage limits. To query your account's actual maximum long and short leverage for a symbol, send an **API Key signed request** to `GET /openApi/swap/v2/trade/leverage` (passing `symbol`) and read `maxLongLeverage` and `maxShortLeverage`.
+
 ## How do I apply for the BingX API Broker Program? Is there an online application entry on the docs portal, and how do I verify `X-SOURCE-KEY` attribution?
 
 _Updated: 2026-12-23_

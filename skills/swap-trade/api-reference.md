@@ -381,32 +381,28 @@ Query forced liquidation orders triggered by liquidation (LIQUIDATION) or auto-d
 
 Rate limit: 5/s per UID.
 
-Query individual trade fills for the account, returning detailed information for each actual execution (including fees and realized PnL).
+Query historical filled orders for the account (retention: **past 30 days**).
+
+- **Historical Retention & Out-of-Range Behavior:** Supports querying filled order records from up to the **past 30 days**. Records older than 30 days cannot be retrieved through this endpoint (archive fills locally for longer retention). Querying timestamps older than 30 days does not return an error (`code: 0`) and returns only records within the available retention window (or an empty array `[]` if the entire range is older than 30 days).
+- **Time Window Rules:** Range semantics are `startTs < filledTime <= endTs`. If both `startTs` and `endTs` are omitted, or only `startTs` is provided without `endTs`, an empty array `[]` is returned. If only `endTs` is provided, available records within the past 30 days satisfying `filledTime <= endTs` are returned. Even when filtering by `orderId`, pass `startTs` and `endTs` (at least `endTs`), otherwise `[]` is returned. If `endTs > 0` and `startTs > endTs`, error `109400` is returned. For high-volume accounts, querying in smaller chunks (e.g. `<= 7` days per call) is recommended.
+- **Default Sort:** Ascending by fill time (`filledTime`).
 
 **Parameters:**
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `symbol` | string | Yes | Trading pair, e.g. `BTC-USDT` (required by backend) |
+| `symbol` | string | No | Trading pair, e.g. `BTC-USDT` or `BTC-USDC`; omit to query all symbols under `currency` |
 | `tradingUnit` | string | Yes | Trading unit: `COIN` (base asset such as BTC/ETH) or `CONT` (number of contracts) |
-| `startTs` | int | Yes | Start time (millisecond timestamp) |
-| `endTs` | int | Yes | End time (millisecond timestamp) |
-| `orderId` | int | No | If orderId is provided, only the filled orders of that orderId are returned |
-| `currency` | string | No | Settlement currency: `USDT` or `USDC` |
+| `startTs` | int | Yes | Start timestamp in milliseconds (exclusive: `startTs < filledTime <= endTs`, retention up to past 30 days; provide together with `endTs`) |
+| `endTs` | int | Yes | End timestamp in milliseconds (inclusive: `startTs < filledTime <= endTs`, must be `>= startTs` else `109400`; omitting returns `[]`) |
+| `orderId` | int | No | If `orderId` is provided, only filled orders for that `orderId` within the time range are returned (must still provide `endTs` / time range) |
+| `currency` | string | No | Settlement currency: `USDT` (default) or `USDC` |
 
 **Response `data`:**
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `tradeId` | int | Trade fill ID |
-| `symbol` | string | Trading pair |
-| `orderId` | int | Order ID |
-| `side` | string | Fill side |
-| `price` | string | Fill price |
-| `qty` | string | Fill quantity |
-| `realizedPnl` | string | Realized PnL |
-| `fee` | string | Fee (negative value = paid out) |
-| `time` | int | Fill time (milliseconds) |
+| `fill_orders` | array | Array of filled order objects (ascending by fill time; fields include `filledTm`, `filledTime`, `symbol`, `orderId`, `clientOrderId`, `side`, `positionSide`, `type`, `volume`, `price`, `amount`, `commission`, `currency`, `liquidatedPrice`, `liquidatedMarginRatio`, `triggerOrderId`) |
 
 ---
 
@@ -958,29 +954,30 @@ Query all orders (open, filled, cancelled) with extended filter options. Support
 
 Rate limit: 5/s per UID.
 
-Query historical fill/transaction details with pagination support.
+Query historical fill/transaction details with pagination support (retention: **past 7 days**, max **1000** records).
 
-Use `pageIndex` and `pageSize`, starting with `pageIndex=1`. For subsequent pages, keep the time range and other filters unchanged and increment `pageIndex`.
-
-Do not send `lastFillId`, even with an empty value or `0`: its presence returns `100400`. Remove the parameter entirely and use page-number pagination instead.
+- **Historical Retention & Out-of-Range Behavior:** Returns records from up to the **past 7 days** and up to **1000** fills, sorted ascending by `filledTime`. If `startTs` is omitted or earlier than 7 days ago, it is automatically clamped to `now - 7 days` without error; querying a range entirely older than 7 days returns an empty array (`fill_history_orders: []`, `total: 0`). If `endTs > 0` and `startTs > endTs`, error `109400` is returned. For fills older than 7 days (up to the past 30 days), use `/openApi/swap/v2/trade/allFillOrders`.
+- **Pagination:** Use `pageIndex` and `pageSize`, starting with `pageIndex=1` (`pageSize` default `100`, max `1000`). For subsequent pages, keep the time range and other filters unchanged and increment `pageIndex`.
+- Do not send `lastFillId`, even with an empty value or `0`: its presence returns `100400`. Remove the parameter entirely and use page-number pagination instead.
 
 **Parameters:**
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `symbol` | string | Yes | Trading pair, e.g. BTC-USDT |
-| `currency` | string | No | `USDC` or `USDT` |
-| `orderId` | int64 | No | If orderId is provided, only the filled orders of that orderId are returned |
-| `startTs` | int64 | Yes | Start timestamp in milliseconds |
-| `endTs` | int64 | Yes | End timestamp in milliseconds |
-| `pageIndex` | int64 | No | Page number, default 1 |
-| `pageSize` | int64 | No | The size of each page must be greater than 0, the maximum value is 1000, if you do not fill in, then the default 50 |
+| `symbol` | string | No | Trading pair, e.g. `BTC-USDT` or `BTC-USDC`; omit to query all symbols under `currency` |
+| `currency` | string | No | Settlement currency: `USDT` (default) or `USDC` |
+| `orderId` | int64 | No | If `orderId` is provided, only filled details for that `orderId` within the effective 7-day window are returned |
+| `startTs` | int64 | Yes | Start timestamp in milliseconds (`startTs < filledTime <= endTs`; values older than 7 days ago are clamped to `now - 7 days` without error) |
+| `endTs` | int64 | Yes | End timestamp in milliseconds (must be `>= startTs` else `109400`; omitted or future values default to current time) |
+| `pageIndex` | int64 | No | 1-based page number, default `1` |
+| `pageSize` | int64 | No | Page size (> 0), default `100`, max `1000` |
 
 **Response `data`:**
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `fill_orders` | array | Array of fill detail objects |
+| `fill_history_orders` | array | Array of fill detail objects (ascending by `filledTime`) |
+| `total` | int64 | Total matching records within the effective query window |
 
 ---
 

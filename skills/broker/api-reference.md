@@ -160,11 +160,13 @@ Returns daily commission records per directly referred user across spot, perpetu
 
 ---
 
-## Official Public Portals
+## Official Public Portals & Fast API Domains
 
 | Resource | URL | Purpose |
 |----------|-----|---------|
 | **API Management** | https://bingx.com/en-us/account/api/ | Users create API Keys and grant trading permissions |
 | **Partner Center** | https://hi.bingx.com/login | Approved brokers view daily rebates under **Data Details → Broker** |
-| **Open API Docs (Broker Tab)** | https://developers.bingx.com/api-docs/en?view=broker (Chinese: https://developers.bingx.com/api-docs/zh-TW?view=broker) | Read program rules, submit API Broker application, check review status, and view onboarding guide |
+| **Open API Docs (Broker Tab)** | https://developers.bingx.com/api-docs/en?view=broker (Chinese: https://developers.bingx.com/api-docs/zh-TW?view=broker) | Read program rules, Fast API overview (`#fast-api`), submit API Broker application, check review status, and view onboarding guide |
+| **Fast API OAuth Authorization Page** | https://bingx.com/broker/oauth | Approved API Brokers redirect users here for OAuth 2.0 login and consent |
+| **Fast API OAuth Token & Credential Host** | https://plat-oauth.bingx.com | Exchange authorization `code` for `access_token` and query user Open API credentials (`open-api-info`); requires approved `client_id` / `client_secret` and registered static egress IP whitelist (no `0.0.0.0/0` or `::/0`) |
 | **Open API Docs (Full Route Index)** | [`references/docs-routes.md`](../references/docs-routes.md) | Look up exact `developers.bingx.com` page URLs for any guide or endpoint |

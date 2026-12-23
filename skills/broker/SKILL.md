@@ -1,6 +1,6 @@
 ---
 name: bingx-broker
-description: BingX API Broker Program guide and integration reference — program overview, eligibility criteria, commission rebate tiers, official online application workflow, X-SOURCE-KEY order attribution and echo verification, Partner Center reporting, and programmatic commission query APIs. Use when the user asks about becoming a BingX API Broker, broker eligibility, broker rebate rates, how to apply or check application status, how to pass and verify X-SOURCE-KEY on broker orders, or how to reconcile broker commissions.
+description: BingX API Broker Program guide and integration reference — program overview, eligibility criteria, commission rebate tiers, official online application workflow, Fast API (OAuth 2.0 quick-connect user API Key authorization), X-SOURCE-KEY order attribution and echo verification, Partner Center reporting, and programmatic commission query APIs. Use when the user asks about becoming a BingX API Broker, broker eligibility, broker rebate rates, how to apply or check application status, Fast API OAuth 2.0 integration, how to pass and verify X-SOURCE-KEY on broker orders, or how to reconcile broker commissions.
 ---
 
 # BingX API Broker
@@ -73,6 +73,38 @@ Broker applications are submitted and tracked **exclusively through the official
    - Each signed-in BingX account may submit up to **20 applications**.
    - Official review responses are delivered within **7 days**.
 5. **Track status**: Click **Check application status** on the **Broker** page to view application statuses (`Waiting`, `Approved`, `Rejected`, `Withdrawn`), review notes, confirmed direct/non-direct rebate rates, and the post-approval onboarding guide. Pending applications can be withdrawn from the same panel.
+
+---
+
+## Fast API (OAuth 2.0 Quick Connect)
+
+**Fast API** is an OAuth 2.0 quick-connect integration exclusively for **approved BingX API Brokers**. Instead of requiring users to manually create and copy-paste API Keys and Secrets, users authorize your platform through BingX OAuth 2.0 so your backend can programmatically retrieve their Open API credentials.
+
+### Eligibility & Prerequisites
+
+- **API Brokers only**: Complete API Broker onboarding first on the official Broker portal (`https://developers.bingx.com/api-docs/en?view=broker`).
+- After Broker approval, apply for Fast API OAuth credentials (`client_id` and `client_secret`) through your BingX Broker partnership/technical contact.
+- Once approved, `client_id` and `client_secret` are delivered to your registered email.
+
+### OAuth 2.0 Integration Flow
+
+1. **User initiates connection on Broker site**: Redirect the user to the BingX OAuth authorization page (`https://bingx.com/broker/oauth`).
+2. **User signs in and grants consent**: After confirmation, BingX redirects back to your registered **OAuth Redirect URL** with an authorization `code`.
+3. **Exchange `code` for `access_token`**: Your backend exchanges the authorization `code` for an `access_token` via `https://plat-oauth.bingx.com`.
+4. **Fetch Open API credentials & place orders**: Call `open-api-info` on `https://plat-oauth.bingx.com` with the `access_token` to obtain the user's `apikey` and `apisecret`, then send signed trading requests to `https://open-api.bingx.com` with `X-BX-APIKEY` and your approved `X-SOURCE-KEY`.
+
+### Public Domains
+
+| Purpose | Domain |
+|---------|--------|
+| **OAuth Authorization Page** | `https://bingx.com/broker/oauth` |
+| **Token Exchange & `open-api-info`** | `https://plat-oauth.bingx.com` |
+| **REST Trading & Account API** | `https://open-api.bingx.com` |
+
+### Application Materials & Security Requirements
+
+- **Required materials**: Platform name, Brand name, Logo URL (optional), BingX long UID (used for Broker onboarding), Email (for receiving `client_id` / `client_secret`), OAuth Redirect URL (callback after consent), API Key Redirect URL (target URL receiving API Key flow), and **Egress IP Whitelist**.
+- **IP whitelist rule (mandatory)**: Register valid static IPv4/IPv6 addresses or CIDR ranges only. Wildcard whole-internet ranges (`0.0.0.0/0` or `::/0`) are strictly prohibited.
 
 ---
 
@@ -284,5 +316,6 @@ For detailed parameter tables, rate limits, and response schemas, see [api-refer
 
 - **Program info / eligibility / rebate rates**: Answer directly from the Program Overview above. No API credentials are required.
 - **Apply or check application status**: Direct the user to the official BingX Open API Documentation **Broker** portal (`https://developers.bingx.com/api-docs/en?view=broker` or Chinese `https://developers.bingx.com/api-docs/zh-TW?view=broker`), where they sign in to submit an application (up to 20 per account, 7-day official reply) or click **Check application status**. Do not attempt to submit broker applications via OpenAPI.
+- **Fast API (OAuth 2.0 quick connect)**: Explain that Fast API is exclusively for approved API Brokers (complete Broker onboarding first), outline the 4-step OAuth 2.0 flow (`https://bingx.com/broker/oauth` → `code` → `https://plat-oauth.bingx.com` token exchange & `open-api-info` → `X-BX-APIKEY` + `X-SOURCE-KEY`), list the required application materials and strict egress IP whitelist rule (no `0.0.0.0/0` or `::/0`), and link to `https://developers.bingx.com/api-docs/en?view=broker#fast-api`.
 - **Integrate `X-SOURCE-KEY` on orders**: Guide the user to attach `X-SOURCE-KEY: <approved_source_key>` with `X-BX-APIKEY`, verify the echoed `X-SOURCE-KEY` response header on `prod-vst` first, and require explicit **CONFIRM** before placing any live `prod-live` write order.
 - **Reconcile daily commissions**: Point the user to Partner Center (`https://hi.bingx.com/login` → Data Details → Broker) or execute read-only `GET` commission queries (no `CONFIRM` required for read-only calls) using the Broker's Main Account API Key.

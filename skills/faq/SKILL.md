@@ -18,7 +18,7 @@ Always consult the matching shared reference file before answering — never gue
 | Topic | Reference File | What It Covers |
 |-------|----------------|----------------|
 | **Frequently Asked Questions (45+ Q&As)** | [`references/faq.md`](../references/faq.md) | Official synced FAQ: UID vs `userId`/`shortUid`, income empty results & `[startTime, endTime)` semantics, `109429` vs `100410`, OCO/TP/SL rules, WS `@kline` close & backfill, internal transfer, Broker application, and more |
-| **Error Codes & Recovery** | [`references/error-codes.md`](../references/error-codes.md) | Gateway, auth, signature, timestamp, rate-limit, circuit-breaker (`109429`), and product-specific business error codes with actionable remediation |
+| **Error Codes & Recovery** | [`references/error-codes.md`](../references/error-codes.md) | Common API, auth, signature, timestamp, rate-limit, circuit-breaker (`109429`), and product-specific business error codes with actionable remediation |
 | **Rate Limits & Backoff** | [`references/rate-limits.md`](../references/rate-limits.md) | Per-UID and per-IP rate limits, `100410` temporary ban & `Retry-After` handling, `109429` repeated-error circuit breaker |
 | **Official Documentation Routes** | [`references/docs-routes.md`](../references/docs-routes.md) | Exact `https://developers.bingx.com/api-docs/{lang}?view=...&id=<docId>` links for all guides, FAQs, Broker portal, AI Skills hub, and 297+ public endpoints |
 | **Authentication & Signing** | [`references/authentication.md`](../references/authentication.md) | HMAC SHA256 canonical query signing, URL encoding, `timestamp`/`recvWindow` replay protection, JSON string parameter serialization |
