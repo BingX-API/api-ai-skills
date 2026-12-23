@@ -1,6 +1,6 @@
 # BingX AI Skills — Agent Instructions
 
-This is a **BingX OpenAPI skill collection** providing 29 skills for perpetual contract, spot, coin-margined, copy trading, account operations, announcements, WebSocket real-time data streams, and trading analysis: market data queries, trading operations, account management, wallet operations, copy trading, sub-account management, agent/affiliate management, official announcements, WebSocket market/account data subscriptions, market sentiment analysis, and trading plan generation.
+This is a **BingX OpenAPI skill collection** providing 31 skills for perpetual contract, spot, coin-margined, copy trading, account operations, API Broker program & attribution, official announcements, FAQ & troubleshooting, WebSocket real-time data streams, and trading analysis: market data queries, trading operations, account management, wallet operations, copy trading, sub-account management, agent/affiliate management, API Broker onboarding and commission attribution, official announcements, FAQ/error-code/rate-limit/docs-route lookup, WebSocket market/account data subscriptions, market sentiment analysis, and trading plan generation.
 
 ## Available Skills
 
@@ -20,8 +20,10 @@ This is a **BingX OpenAPI skill collection** providing 29 skills for perpetual c
 | bingx-fund-account | Fund account management | User asks about main account funds, asset overview, or fund transfers between accounts |
 | bingx-sub-account | Sub-account management | User wants to create/list sub-accounts, manage sub-account API keys, freeze/unfreeze accounts, or transfer assets between sub-accounts |
 | bingx-agent | Agent/affiliate management | User asks about agent invited users, affiliate commissions, referral relationships, partner data, or broker commission reports |
+| bingx-broker | API Broker program & integration | User asks about becoming a BingX API Broker, eligibility requirements, commission rebate tiers, applying/checking status on the Broker portal, `X-SOURCE-KEY` order attribution and echo verification, or reconciling broker commissions |
 | bingx-standard-trade | Standard contract trading | User asks about standard contract positions, standard futures order history, or standard contract balance |
 | bingx-announcement | Official announcements | User asks about BingX announcements, notices, promotions, product updates, maintenance notices, listing/delisting, or funding rate notices |
+| bingx-faq | FAQ, troubleshooting & docs routes | User asks general OpenAPI FAQs, error code meanings (`100410`, `109400`, `109429`, `109500`, etc.), rate limit rules, UID vs `shortUid`/`userId`, API Key permission diagnostics, or where a guide/endpoint lives in the official docs |
 | bingx-swap-ws-market | Swap WebSocket market data | User asks for real-time swap market data, live perpetual futures price feeds, streaming swap order books, WebSocket depth/trade/kline/ticker subscriptions for perpetual futures |
 | bingx-swap-ws-account | Swap WebSocket account data | User asks for real-time swap account updates, live order status streaming, position change notifications, or WebSocket account monitoring for perpetual futures |
 | bingx-spot-ws-market | Spot WebSocket market data | User asks for real-time spot market data, live spot price feeds, streaming spot order books, WebSocket depth/trade/kline/ticker subscriptions for spot trading |
@@ -75,6 +77,15 @@ WebSocket skills provide real-time data streaming via persistent connections:
 | Coin-M Perpetual | `wss://open-api-cswap-ws.bingx.com/market` | `wss://open-api-cswap-ws.bingx.com/market?listenKey=<key>` |
 
 All WebSocket messages are GZIP compressed. Server sends heartbeat messages (Swap: exact string `Ping`; Spot/Coin-M: may contain lowercase `ping`); client must reply `Pong` to keep the connection alive.
+
+## Official Documentation Routes
+
+When the user asks where a guide, FAQ, rule, Broker application, or specific endpoint is located in the official BingX Open API documentation (or asks for its documentation page URL/route), consult [Documentation Routes](skills/references/docs-routes.md) instead of guessing `docId` values:
+
+- **API Docs Home**: `https://developers.bingx.com/api-docs/{lang}?view=docs` (`{lang}` is `en` or `zh-TW`; `zh-CN` redirects to `zh-TW`)
+- **Specific Guide / Endpoint Page**: `https://developers.bingx.com/api-docs/{lang}?view=docs&id=<docId>`
+- **AI Skills Hub**: `https://developers.bingx.com/api-docs/{lang}?view=skills`
+- **API Broker Program & Application**: `https://developers.bingx.com/api-docs/{lang}?view=broker`
 
 ## Multi-Skill Workflows
 

@@ -422,20 +422,82 @@ Rate limit: 5/s per UID.
 
 ### GET /openApi/spot/v1/oco/openOrderList — Query All Open OCO Orders
 
-Rate limit: 5/s per UID.
+Rate limit: 5/s per UID (IP rate limit group 2).
+
+- **Response structure & empty-list contract**: When open OCO orders exist, `data` is returned **directly as a JSON array** of OCO order objects (no outer pagination wrapper or `total` field); each OCO group consists of child leg orders (`ocoLimit` / `ocoTps`) linked by `orderListId`. When there are **no open OCO orders** (or `pageIndex` exceeds available pages), `data` is returned as an **empty JSON object `{}`** (`{"code": 0, "msg": "", "data": {}}`) rather than `[]`. Clients should handle both array and empty object `{}` during deserialization and treat `data: {}` as zero open OCO orders.
+- **Pagination & default sort order**: Results are sorted in descending order (newest first). Increment `pageIndex` (`1, 2, ...`) until fewer than `pageSize` items are returned or `data` is `{}`.
 
 **Request Parameters:**
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| pageIndex | int64 | Yes | Page number (1-based) |
-| pageSize | int64 | Yes | Number of items per page |
+| pageIndex | int64 | Yes | Page number (1-based; values `< 1` default to `1`) |
+| pageSize | int64 | Yes | Items per page (default `100`, max `100`; values `< 1` default to `100`) |
+| recvWindow | int64 | No | Request validity window in milliseconds |
+| timestamp | int64 | Yes | Request timestamp in milliseconds |
 
-**Response `data`:**
+**Response `data` (JSON array of open OCO order objects, or `{}` when empty):**
 
 | Field | Type | Description |
 |-------|------|-------------|
-| ocoOrders | array | OCO order list; each entry has the same structure as the Query OCO Order Details response |
+| transactionTime | int64 | Order creation/update timestamp (ms) |
+| orderId | string | System-generated unique order ID |
+| clientOrderId | string | User-defined client order ID |
+| symbol | string | Trading pair (e.g., `BTC-USDT`) |
+| orderType | string | OCO leg order type: `ocoLimit` (OCO limit order), `ocoTps` (OCO stop-limit / TP-SL order) |
+| side | string | Order side: `BUY`, `SELL` |
+| triggerPrice | float64 | Trigger price for conditional leg (`0` for limit leg) |
+| price | float64 | Limit order price |
+| quantity | float64 | Order quantity in base asset |
+| orderListId | string | OCO order group ID linking the two legs |
+| status | string | Order status: `NEW`, `PENDING`, `PARTIALLY_FILLED`, `FILLED`, `CANCELED`, `FAILED` |
+
+**Response Example (open OCO orders present):**
+
+```json
+{
+  "code": 0,
+  "msg": "",
+  "data": [
+    {
+      "transactionTime": 1735689600000,
+      "orderId": "1800000000000000001",
+      "clientOrderId": "demo-oco-leg-1",
+      "symbol": "BTC-USDT",
+      "orderType": "ocoTps",
+      "side": "BUY",
+      "triggerPrice": 87000,
+      "price": 88000,
+      "quantity": 0.001,
+      "orderListId": "1800000000000000000",
+      "status": "NEW"
+    },
+    {
+      "transactionTime": 1735689600000,
+      "orderId": "1800000000000000002",
+      "clientOrderId": "demo-oco-leg-2",
+      "symbol": "BTC-USDT",
+      "orderType": "ocoLimit",
+      "side": "BUY",
+      "triggerPrice": 0,
+      "price": 48000,
+      "quantity": 0.001,
+      "orderListId": "1800000000000000000",
+      "status": "PENDING"
+    }
+  ]
+}
+```
+
+**Response Example (no open OCO orders):**
+
+```json
+{
+  "code": 0,
+  "msg": "",
+  "data": {}
+}
+```
 
 ---
 

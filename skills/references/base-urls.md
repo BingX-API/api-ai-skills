@@ -41,3 +41,11 @@ function isNetworkOrTimeout(e: unknown): boolean {
   return false;
 }
 ```
+
+## Official Documentation Portal
+
+- **English Docs:** `https://developers.bingx.com/api-docs/en?view=docs`
+- **Chinese Docs:** `https://developers.bingx.com/api-docs/zh-TW?view=docs`
+- **AI Skills Hub:** `https://developers.bingx.com/api-docs/en?view=skills`
+- **API Broker Program:** `https://developers.bingx.com/api-docs/en?view=broker`
+- **Exact Page / Endpoint Route Index:** see [`docs-routes.md`](docs-routes.md)

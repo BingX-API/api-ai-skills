@@ -19,8 +19,10 @@ skills:
   - fund-account
   - sub-account
   - agent
+  - broker
   - standard-trade
   - announcement
+  - faq
   - swap-ws-market
   - swap-ws-account
   - spot-ws-market

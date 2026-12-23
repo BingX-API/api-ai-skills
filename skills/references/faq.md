@@ -2,6 +2,34 @@
 
 Synced with the official BingX OpenAPI FAQ (`/docs/sign-auth/sign-faq`), sorted by most recently updated first.
 
+## How do I apply for the BingX API Broker Program? Is there an online application entry on the docs portal, and how do I verify `X-SOURCE-KEY` attribution?
+
+_Updated: 2026-12-23_
+
+1. **Online application & status lookup**: Open the **Broker** tab on the official BingX Open API Documentation portal (`https://developers.bingx.com/api-docs/en?view=broker`, Chinese: `https://developers.bingx.com/api-docs/zh-TW?view=broker`), sign in to your BingX account, and click **Apply now**. Provide your unique Broker name (cannot contain `bingx`), Broker Short UID for receiving rebates, desired `SourceKey` (letters, numbers, underscores, and hyphens only), platform description, and contact/documentation links. Each account can submit up to **20 applications**, official replies arrive within **7 days**, and you can track review status, confirmed rebate rates, or withdraw pending applications via **Check application status** on the same page.
+2. **Eligibility requirements (all 4 required)**: an independent brand with an established referral channel, your own product ecosystem, at least **US$5 million** in monthly trading volume, and more than **500 active users**.
+3. **Rebates & reporting**: Eligible spot and futures trading fee commissions settle daily — up to **50%** for directly referred users and **10%** for other users (final rates confirmed upon approval). Once broker dashboard access is granted, check daily earnings in Partner Center (`https://hi.bingx.com/login` → Data Details → Broker) or query programmatically via `GET /openApi/agent/v2/reward/commissionDataList` and `GET /openApi/agent/v1/reward/third/commissionDataList`.
+4. **Integration & attribution verification**: After approval, users create API Keys with required trading permissions in BingX API Management (`https://bingx.com/en-us/account/api/`). Include both `X-BX-APIKEY` and your approved `X-SOURCE-KEY` in the HTTP request headers on every order request. When the HTTP response echoes the same `X-SOURCE-KEY` header, rebate attribution is active. See [`skills/broker/SKILL.md`](../broker/SKILL.md) for full details.
+
+## Does calling the Internal Transfer API (`POST /openApi/wallets/v1/capital/innerTransfer/apply`) require per-transaction facial verification? Can sub-accounts call it, and is a recipient UID whitelist supported?
+
+_Updated: 2026-12-22_
+
+Internal transfers between BingX accounts are supported via REST API with the following requirements and limits:
+1. **Permissions & facial verification**: The API Key must have **Withdraw** permission enabled. **No per-transaction facial verification is required when calling the API** (facial/Passkey verification is only required when creating or modifying a Withdraw-enabled API Key in the console).
+2. **Account scope & rate limit**: **Main Account only** (Sub-account API Keys cannot call this endpoint). Rate limits are **2 req/s per UID** and **2 req/s per IP**.
+3. **Parameters & whitelist**: Recipient UID whitelisting is not currently supported on this endpoint. Specify recipient type via `userAccountType` (`1=UID`, `2=phone number`, `3=email`) and account type via `walletType` (`1=Fund`, `2=Standard Futures`, `3=Perpetual Futures`, `15=Spot`), and query transfer records via `GET /openApi/wallets/v1/capital/innerTransfer/records`.
+
+## Do Agent/KOL APIs support Webhook push callbacks for referral verification or commissions? How can I query my account's effective Maker/Taker fee rates via read-only Open API?
+
+_Updated: 2026-12-22_
+
+1. **No Webhook callbacks for Agent APIs**: BingX Agent/Partner endpoints do not provide Webhooks or outbound push callbacks. Use a **Main Account** read-only API Key to query referral relationships and commission records synchronously via REST (e.g., `GET /openApi/agent/v1/account/inviteAccountList`, `GET /openApi/agent/v1/reward/commissionDataList`).
+2. **Querying effective Maker/Taker fee rates**: Call the read-only signed commission-rate endpoint for the corresponding product line:
+   - **USDT-M Perpetual**: `GET /openApi/swap/v2/user/commissionRate` (5 req/s per UID, 2 req/s per IP)
+   - **Spot**: `GET /openApi/spot/v1/user/commissionRate` (2 req/s)
+   - **Coin-M Perpetual**: `GET /openApi/cswap/v1/user/commissionRate` (5 req/s)
+
 ## Why does `data.uid` from `GET /openApi/account/v1/uid` differ from `userId` in `GET /openApi/swap/v3/user/balance`? What is the difference between `data.uid`, `userId`, and `shortUid`, and how should I verify account ownership?
 
 _Updated: 2026-12-21_
@@ -59,14 +87,22 @@ A small number of legacy account-permission endpoints return the payload object 
 1. **Direct-object endpoints**: `GET /openApi/v1/account/apiPermissions` returns `{"apiKey": "...", "permissions": [...], "ipAddresses": [...], "note": "..."}` directly, and `GET /openApi/v1/account/apiRestrictions` returns `{"ipRestrict": true, "createTime": ..., ...}` directly.
 2. **Client parsing guidance**: When calling these endpoints, verify HTTP status `200` and check the expected root-level business fields (such as `permissions` or `ipRestrict`) rather than asserting a mandatory top-level `code == 0` field across every endpoint.
 
+## When calling `GET /openApi/spot/v1/oco/openOrderList`, does `{"code":0,"msg":"","data":{}}` mean there are no open OCO orders? How does pagination work?
+
+_Updated: 2026-12-21_
+
+Yes. Returning an empty JSON object `data: {}` indicates there are no open OCO orders (or no records on the requested page):
+1. **Response shape**: When open OCO orders exist, `data` is returned directly as a JSON array of OCO order objects (no outer pagination wrapper or `total` field), with each OCO group linked by `orderListId` (`ocoLimit` and `ocoTps` legs). When there are no open OCO orders or `pageIndex` exceeds available pages, `data` is returned as `{}` rather than `[]`.
+2. **Client parsing & pagination**: Handle both JSON array and empty object `{}` during deserialization (treat `{}` as an empty list). Both `pageIndex` (1-based, default `1`) and `pageSize` (default `100`, max `100`) are required; results are returned in descending order (newest first). Increment `pageIndex` starting from `1` until fewer than `pageSize` items are returned or `data` is `{}`.
+
 ## How can I determine from a WebSocket K-line message (@kline_*) that a candle has closed and its OHLCV data will no longer change?
 
-_Updated: 2026-12-19_
+_Updated: 2026-12-21_
 
 BingX WebSocket K-line streams (`@kline_<interval>`) push live updates for the active candle period and do not include a separate boolean close flag (such as `isClosed`). Clients should detect candle finalization by tracking the candle period timestamp:
-1. **Timestamp fields by product line**: USDT-M Perpetual uses `data[].T` (candle timestamp in ms); Spot uses `K.t` (candle open time in ms) and `K.T` (candle close time in ms); Coin-M Perpetual uses `data[].t` (candle open time in ms).
+1. **Timestamp fields by product line**: USDT-M Perpetual uses `data[].T` (candle open timestamp in ms, aligned to the interval boundary); Spot uses `K.t` (candle open time in ms) and `K.T` (candle close time in ms); Coin-M Perpetual uses `data[].t` (candle open time in ms).
 2. **Rollover detection logic**: Store the active candle's timestamp in memory (`prevTs`). When a subsequent message arrives with a newer candle timestamp (`ts > prevTs`), the previous candle has closed and its OHLCV values will no longer change.
-3. **Low-activity boundary & REST verification**: During quiet market periods where the next bar has not yet produced a trade update, track elapsed time against the candle close boundary (`K.T` or `openTime + interval`) and optionally reconcile the closed bar via REST (`GET /openApi/swap/v3/quote/klines`, `GET /openApi/cswap/v1/market/klines`, or `GET /openApi/spot/v2/market/kline`), pacing requests to avoid rate limit `100410`.
+3. **Low-activity boundary & paced REST backfill**: During quiet market periods where the next bar has not yet produced a trade update, compare server time against the candle close boundary (`K.T` or `openTime + interval`) and optionally reconcile via REST (`GET /openApi/swap/v3/quote/klines`, `GET /openApi/cswap/v1/market/klines`, or `GET /openApi/spot/v2/market/kline`). After a WebSocket disconnect, buffer new frames before backfilling (overlapping 1–2 candles earlier and deduplicating by timestamp); when recovering many symbols concurrently, batch and pace requests smoothly and apply exponential backoff with jitter on HTTP `429` or error `100410`.
 ## Can an API Key enable Perpetual Futures Trading only for VST Demo Trading without affecting my live account?
 
 _Updated: 2026-12-19_

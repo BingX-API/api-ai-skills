@@ -1,6 +1,6 @@
 # BingX OpenAPI Skills
 
-> A BingX Exchange API Skills Library for AI coding assistants — 29 skill modules covering perpetual futures, spot trading, coin-margined contracts, copy trading, account management, WebSocket streams, and trading analysis.
+> A BingX Exchange API Skills Library for AI coding assistants — 31 skill modules covering perpetual futures, spot trading, coin-margined contracts, copy trading, account management, API Broker program, FAQ & troubleshooting, WebSocket streams, and trading analysis.
 
 Once installed, you can interact with the AI using natural language to query market data, place trades, and manage accounts — no manual API coding required.
 
@@ -68,12 +68,14 @@ After installation, the AI assistant will automatically recognize the following 
 - **bingx-fund-account** — Fund account management (balance query, asset overview, inter-account transfers, etc.)
 - **bingx-sub-account** — Sub-account management (create/freeze sub-accounts, API key management, etc.)
 - **bingx-agent** — Agent/broker (invited users, commission queries, partner data, etc.)
+- **bingx-broker** — API Broker program (eligibility, commission tiers, online application & status lookup, `X-SOURCE-KEY` order attribution & echo verification, rebate reporting)
 
 **Standard Contract**:
 - **bingx-standard-trade** — Standard contract (position query, order history, balance query, etc.)
 
-**Announcements**:
+**Announcements & FAQ**:
 - **bingx-announcement** — Query official announcements (latest announcements, promotions, product updates, maintenance notices, listing/delisting, funding rate, crypto scout, etc.)
+- **bingx-faq** — Official OpenAPI FAQ (45+ Q&As), error code & rate limit troubleshooting, documentation route lookup, and read-only diagnostics (server time, UID ownership, API Key permissions)
 
 **Trading Analysis**:
 - **bingx-technical-analysis** — Technical analysis with 78 indicators + 62 candlestick patterns, multi-timeframe scoring, support/resistance detection, divergence detection
@@ -208,6 +210,7 @@ After reading these files, the AI can autonomously handle HMAC SHA256 signing, r
 | `bingx-fund-account` | Fund account: balance query, asset overview, inter-account transfers, etc. | Yes |
 | `bingx-sub-account` | Sub-account: create/freeze sub-accounts, API key management, etc. | Yes |
 | `bingx-agent` | Agent/broker: invited users, commission queries, partner data, etc. | Yes |
+| `bingx-broker` | API Broker program guide, onboarding, `X-SOURCE-KEY` order attribution & rebate reporting | Info: No / APIs: Yes |
 
 ### Standard Contract
 
@@ -220,6 +223,7 @@ After reading these files, the AI can autonomously handle HMAC SHA256 signing, r
 | Skill | Purpose | Auth Required |
 |-------|---------|---------------|
 | `bingx-announcement` | Official announcements: latest announcements, promotions, product updates, maintenance notices, listing/delisting, etc. | No |
+| `bingx-faq` | Official FAQ, error code & rate limit troubleshooting, docs route lookup, and read-only diagnostics | FAQ: No / Diagnostics: Yes |
 
 ### Trading Analysis
 

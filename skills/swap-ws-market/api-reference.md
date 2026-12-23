@@ -192,17 +192,44 @@ Example: `BTC-USDT@kline_1m`
 
 ### Response Fields
 
-| Field | Description |
-|-------|-------------|
-| dataType | `BTC-USDT@kline_1m` |
-| data.s | Symbol |
-| data.K.t | Kline start time (ms) |
-| data.K.T | Kline close time (ms) |
-| data.K.o | Open price |
-| data.K.h | High price |
-| data.K.l | Low price |
-| data.K.c | Close price |
-| data.K.v | Volume |
+| Field | Type | Description |
+|-------|------|-------------|
+| code | int32 | Status code (`0` for success) |
+| dataType | string | Subscribed stream name (e.g., `BTC-USDT@kline_1m`) |
+| s | string | Trading pair symbol (e.g., `BTC-USDT`) |
+| data | array | Array of K-line OHLCV objects (typically 1 element for the latest active candle) |
+| data[].c | string | Latest close price for the active interval (updates live until candle closes) |
+| data[].o | string | Open price |
+| data[].h | string | High price |
+| data[].l | string | Low price |
+| data[].v | string | Cumulative volume in base asset |
+| data[].T | int64 | Candle period open timestamp in milliseconds (aligned to interval boundary) |
+
+### Push Payload Example
+
+```json
+{
+  "code": 0,
+  "dataType": "BTC-USDT@kline_1m",
+  "s": "BTC-USDT",
+  "data": [
+    {
+      "c": "95120.5",
+      "o": "95100.0",
+      "h": "95130.0",
+      "l": "95095.0",
+      "v": "12.4500",
+      "T": 1735689600000
+    }
+  ]
+}
+```
+
+### Push Cadence, Candle Close Detection & Reconnect Backfill
+
+- **Live updates**: Updates are pushed whenever trades occur during the active candle interval; no frames are emitted when there is no market activity.
+- **No boolean close flag**: The payload does not include an `isClosed` / `x` flag. Track `data[].T` as `prevT`; when a subsequent message arrives with `T > prevT`, the previous candle (`prevT`) has closed and its OHLCV values are final. During quiet periods with no trades right after a bar boundary, compare server time (`/openApi/swap/v2/server/time`) against `prevT + intervalMs` and optionally reconcile via REST.
+- **Reconnect backfill & rate limits**: After reconnecting and re-subscribing, buffer incoming WS frames first, then backfill missing candles via `/openApi/swap/v3/quote/klines` (`startTime` overlapping 1–2 intervals earlier; `limit` defaults to `500`, max `1440` for `1m` and `1000` for `3m`–`1M`) and deduplicate by candle timestamp. When recovering multiple symbols concurrently, pace and batch REST requests smoothly (IP rate limit group 1) and apply exponential backoff with jitter on HTTP `429` or error `100410`.
 
 ---
 
