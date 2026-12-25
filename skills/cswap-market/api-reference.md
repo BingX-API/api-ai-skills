@@ -21,7 +21,7 @@
 
 `GET /openApi/cswap/v1/market/contracts`
 
-Rate limit: 1/s per IP.
+Rate limit: 500/10s per IP.
 
 Returns specifications for all available Coin-M perpetual contracts.
 
@@ -73,7 +73,7 @@ Returns specifications for all available Coin-M perpetual contracts.
 
 `GET /openApi/cswap/v1/market/depth`
 
-Rate limit: 1/s per IP.
+Rate limit: 500/10s per IP.
 
 Returns current bids and asks for a symbol.
 
@@ -120,7 +120,7 @@ Returns current bids and asks for a symbol.
 
 `GET /openApi/cswap/v1/market/klines`
 
-Rate limit: 1/s per IP.
+Rate limit: 500/10s per IP.
 
 Returns OHLCV candlestick data for a symbol.
 
@@ -180,7 +180,7 @@ Each element: `[openTime, open, high, low, close, volume, closeTime]`
 
 `GET /openApi/cswap/v1/market/premiumIndex`
 
-Rate limit: 1/s per IP.
+Rate limit: 500/10s per IP.
 
 Returns the current mark price and funding rate. If `symbol` is omitted, returns data for all contracts.
 
@@ -226,7 +226,7 @@ Returns the current mark price and funding rate. If `symbol` is omitted, returns
 
 `GET /openApi/cswap/v1/market/openInterest`
 
-Rate limit: 1/s per IP.
+Rate limit: 500/10s per IP.
 
 Returns the total open interest for a symbol.
 
@@ -266,7 +266,7 @@ Returns the total open interest for a symbol.
 
 `GET /openApi/cswap/v1/market/ticker`
 
-Rate limit: 1/s per IP.
+Rate limit: 500/10s per IP.
 
 Returns 24-hour rolling price change statistics. If `symbol` is omitted, returns data for all contracts.
 
@@ -327,7 +327,7 @@ Futures-specific error codes:
 | Code | Description |
 |------|-------------|
 | `109400` | Invalid request parameters — symbol format, missing fields, value range, timestamp, or position mode mismatch. |
-| `109425` | The trading pair does not exist or is not supported. Call /openApi/cswap/v1/quote/contracts to verify. |
+| `109425` | The trading pair does not exist or is not supported. Call /openApi/cswap/v1/market/contracts to verify. |
 | `109500` | Internal server error. If it persists, retry later or contact support. |
 
 For the complete error code list, see [Error Code Reference](../references/error-codes.md).

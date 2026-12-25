@@ -1,6 +1,6 @@
 # BingX AI Skills — Agent Instructions
 
-This is a **BingX OpenAPI skill collection** providing 31 skills for perpetual contract, spot, coin-margined, copy trading, account operations, API Broker program & attribution, official announcements, FAQ & troubleshooting, WebSocket real-time data streams, and trading analysis: market data queries, trading operations, account management, wallet operations, copy trading, sub-account management, agent/affiliate management, API Broker onboarding and commission attribution, official announcements, FAQ/error-code/rate-limit/docs-route lookup, WebSocket market/account data subscriptions, market sentiment analysis, and trading plan generation.
+This is a **BingX OpenAPI skill collection** providing 34 skills for perpetual contract, spot, coin-margined, copy trading, account operations, Wealth dual-currency investment, Activity Center campaigns, KOL trading signal publishing, API Broker program & attribution, official announcements, FAQ & troubleshooting, WebSocket real-time data streams, and trading analysis: market data queries, trading operations, account management, wallet operations, copy trading, sub-account management, agent/affiliate management, dual-currency structured earn, activity queries, trading signals, API Broker onboarding and commission attribution, official announcements, FAQ/error-code/rate-limit/docs-route lookup, WebSocket market/account data subscriptions, market sentiment analysis, and trading plan generation.
 
 ## Available Skills
 
@@ -8,7 +8,7 @@ This is a **BingX OpenAPI skill collection** providing 31 skills for perpetual c
 |-------|---------|-------------|
 | bingx-swap-market | Perpetual futures market data | User asks for swap price, depth, K-lines, funding rate, contract info, ticker, open interest, or any perpetual futures market data queries |
 | bingx-swap-trade | Perpetual futures trading | User wants to place swap orders, cancel swap orders, modify orders, set leverage, set margin mode, query swap orders, or any swap trading operations |
-| bingx-swap-account | Perpetual futures account | User asks for swap balance, positions, assets, income history, funding history, commission rate, or swap account information |
+| bingx-swap-account | Perpetual futures account & analytics | User asks for swap balance, positions, assets, income history, funding history, commission rate, position share templates/cards/images, or authenticated swap trading analytics (chart symbols, open interest history, long/short ratio history, liquidation heatmap/levels/statistics) |
 | bingx-spot-market | Spot market data | User asks for spot price, spot order book, spot K-lines, spot recent trades, spot trading symbols, or any spot market data queries |
 | bingx-spot-trade | Spot trading | User wants to place spot orders, cancel spot orders, query spot open orders or order history, view trade fills, manage OCO orders, or check spot trading commission rates |
 | bingx-spot-account | Spot account management | User asks for spot balance, asset overview, or wants to transfer assets between accounts |
@@ -22,6 +22,9 @@ This is a **BingX OpenAPI skill collection** providing 31 skills for perpetual c
 | bingx-agent | Agent/affiliate management | User asks about agent invited users, affiliate commissions, referral relationships, partner data, or broker commission reports |
 | bingx-broker | API Broker program & integration | User asks about becoming a BingX API Broker, eligibility requirements, commission rebate tiers, applying/checking status on the Broker portal, Fast API (OAuth 2.0 quick connect), `X-SOURCE-KEY` order attribution and echo verification, or reconciling broker commissions |
 | bingx-standard-trade | Standard contract trading | User asks about standard contract positions, standard futures order history, or standard contract balance |
+| bingx-wealth | Wealth Dual-Currency Investment | User asks about BingX wealth products, dual-currency investment SKUs, CALL/PUT pre-order quotes, dual-currency subscriptions, positions, or order settlement records |
+| bingx-activity | Activity Center campaigns | User asks about BingX ongoing or starting-soon activities, trading competitions, promotional campaigns, prize draws, or account-visible Activity Center events |
+| bingx-signal | KOL trading signal publishing | User wants to publish a USDT-M perpetual trading signal (`long`/`short` entry, TP/SL, leverage, size%) and get a shareable signal URL |
 | bingx-announcement | Official announcements | User asks about BingX announcements, notices, promotions, product updates, maintenance notices, listing/delisting, or funding rate notices |
 | bingx-faq | FAQ, troubleshooting & docs routes | User asks general OpenAPI FAQs, error code meanings (`100410`, `109400`, `109429`, `109500`, etc.), rate limit rules, UID vs `shortUid`/`userId`, API Key permission diagnostics, or where a guide/endpoint lives in the official docs |
 | bingx-swap-ws-market | Swap WebSocket market data | User asks for real-time swap market data, live perpetual futures price feeds, streaming swap order books, WebSocket depth/trade/kline/ticker subscriptions for perpetual futures |

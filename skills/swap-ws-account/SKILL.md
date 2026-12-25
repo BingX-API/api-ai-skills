@@ -47,7 +47,7 @@ POST /openApi/user/auth/userDataStream
 
 **Response:**
 ```json
-{"listenKey": "a8ea75681542e66f1a50a1616dd06ed77dab61baa0c296bca03a9b13ee5f2dd7"}
+{"listenKey": "demo_listen_key_000000000000000000000000000000000000000000000000"}
 ```
 
 ### Extend Listen Key

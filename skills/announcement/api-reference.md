@@ -8,7 +8,7 @@
 
 `GET /openApi/content/v1/announcement`
 
-Rate limit: see [`references/rate-limits.md`](../references/rate-limits.md) for global policy (per-UID + per-IP throttling, 100410 backoff).
+Rate limit: 10/s per IP.
 
 Returns announcements filtered by module type, with pagination support.
 

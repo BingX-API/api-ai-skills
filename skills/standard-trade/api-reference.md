@@ -15,7 +15,7 @@
 
 `GET /openApi/contract/v1/allPosition`
 
-Rate limit: see [`references/rate-limits.md`](../references/rate-limits.md) for global policy (per-UID + per-IP throttling, 100410 backoff).
+Rate limit: 5/s per UID.
 
 Query all current positions in the standard contract account. No request parameters required.
 
@@ -42,7 +42,7 @@ Query all current positions in the standard contract account. No request paramet
 
 `GET /openApi/contract/v1/allOrders`
 
-Rate limit: see [`references/rate-limits.md`](../references/rate-limits.md) for global policy (per-UID + per-IP throttling, 100410 backoff).
+Rate limit: 5/s per UID.
 
 Query historical orders for a standard contract trading pair.
 
@@ -81,7 +81,7 @@ Query historical orders for a standard contract trading pair.
 
 `GET /openApi/contract/v1/balance`
 
-Rate limit: see [`references/rate-limits.md`](../references/rate-limits.md) for global policy (per-UID + per-IP throttling, 100410 backoff).
+Rate limit: 5/s per UID.
 
 Query the standard contract account balance. No request parameters required.
 

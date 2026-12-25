@@ -127,7 +127,7 @@ Transfer assets between different account types (e.g. spot ↔ perpetual futures
 
 `GET /openApi/api/v3/asset/transfer`
 
-Rate limit: 10/s per UID.
+Rate limit: 3/s per UID.
 
 Query asset transfer history between accounts.
 
@@ -135,12 +135,12 @@ Query asset transfer history between accounts.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `type` | ENUM | Yes | Transfer direction (at least one of `type` or `tranId` required): `FUND_SFUTURES`, `SFUTURES_FUND`, `FUND_PFUTURES`, `PFUTURES_FUND`, `SFUTURES_PFUTURES`, `PFUTURES_SFUTURES`, `FUND_COINMPERP`, `COINMPERP_FUND`, `SFUTURES_COINMPERP`, `COINMPERP_SFUTURES`, `PFUTURES_COINMPERP`, `COINMPERP_PFUTURES`, `FUND_SPOT`, `SPOT_FUND`, `SFUTURES_SPOT`, `SPOT_SFUTURES`, `PFUTURES_SPOT`, `SPOT_PFUTURES`, `SPOT_COINMPERP`, `COINMPERP_SPOT` |
-| `tranId` | int | No | transaction ID, (query by type or tranId) |
-| `startTime` | int | No | Starting time1658748648396 |
+| `type` | ENUM | Conditional | Transfer direction (at least one of `type` or `tranId` required): `FUND_SFUTURES`, `SFUTURES_FUND`, `FUND_PFUTURES`, `PFUTURES_FUND`, `SFUTURES_PFUTURES`, `PFUTURES_SFUTURES`, `FUND_COINMPERP`, `COINMPERP_FUND`, `SFUTURES_COINMPERP`, `COINMPERP_SFUTURES`, `PFUTURES_COINMPERP`, `COINMPERP_PFUTURES`, `FUND_SPOT`, `SPOT_FUND`, `SFUTURES_SPOT`, `SPOT_SFUTURES`, `PFUTURES_SPOT`, `SPOT_PFUTURES`, `SPOT_COINMPERP`, `COINMPERP_SPOT` |
+| `tranId` | int | Conditional | Transaction ID (at least one of `type` or `tranId` required) |
+| `startTime` | int | No | Start time in milliseconds (e.g. `1658748648396`) |
 | `endTime` | int | No | End time (milliseconds) |
-| `current` | int | No | current page default1 |
-| `size` | int | No | Page size default 10 can not exceed 100 |
+| `current` | int | No | Current page, default `1` |
+| `size` | int | No | Page size, default `10`, max `100` |
 | `recvWindow` | int | No | Request validity window (milliseconds), max 5000 |
 
 > **Note:** This endpoint returns `{ total, rows }` directly at the top level, NOT wrapped in the standard `{ code, msg, data }` envelope.

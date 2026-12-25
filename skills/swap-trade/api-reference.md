@@ -348,9 +348,9 @@ Rate limit: 5/s per UID.
 | `orderId` | int | No | Only return subsequent orders, and return the latest order by default |
 | `startTime` | int | No | Start time (millisecond timestamp) |
 | `endTime` | int | No | End time (millisecond timestamp) |
-| `limit` | int | Yes | Number of results, default 500, max 1000 |
+| `limit` | int | No | Number of results, default `500`, max `1000` |
 
-> **Note:** When using `startTime` and `endTime`, the query range must not exceed **7 days**. The server returns error `109400` if the range is larger.
+> **Note:** When both `startTime` and `endTime` are omitted, defaults to historical orders from the **past 7 days** (`endTime = now`, `startTime = endTime - 7 days`). The maximum single query range is **7 days**; a range longer than 7 days returns error `109400` (`the query range is more than seven days`).
 
 **Response `data`:** Array of historical orders (ascending by `orderId`); each object has the same fields as "Query Single Open Order Status".
 
@@ -397,7 +397,7 @@ Query historical filled orders for the account (retention: **past 30 days**).
 |-----------|------|----------|-------------|
 | `symbol` | string | No | Trading pair, e.g. `BTC-USDT` or `BTC-USDC`; omit to query all symbols under `currency` |
 | `tradingUnit` | string | Yes | Trading unit: `COIN` (base asset such as BTC/ETH) or `CONT` (number of contracts) |
-| `startTs` | int | Yes | Start timestamp in milliseconds (exclusive: `startTs < filledTime <= endTs`, retention up to past 30 days; provide together with `endTs`) |
+| `startTs` | int | No | Start timestamp in milliseconds (exclusive: `startTs < filledTime <= endTs`, retention up to past 30 days; recommended together with `endTs`, omitting when `endTs` is passed returns up to 30 days `<= endTs`) |
 | `endTs` | int | Yes | End timestamp in milliseconds (inclusive: `startTs < filledTime <= endTs`, must be `>= startTs` else `109400`; omitting returns `[]`) |
 | `orderId` | int | No | If `orderId` is provided, only filled orders for that `orderId` within the time range are returned (must still provide `endTs` / time range) |
 | `currency` | string | No | Settlement currency: `USDT` (default) or `USDC` |
@@ -971,8 +971,8 @@ Query historical fill/transaction details with pagination support (retention: **
 | `symbol` | string | No | Trading pair, e.g. `BTC-USDT` or `BTC-USDC`; omit to query all symbols under `currency` |
 | `currency` | string | No | Settlement currency: `USDT` (default) or `USDC` |
 | `orderId` | int64 | No | If `orderId` is provided, only filled details for that `orderId` within the effective 7-day window are returned |
-| `startTs` | int64 | Yes | Start timestamp in milliseconds (`startTs < filledTime <= endTs`; values older than 7 days ago are clamped to `now - 7 days` without error) |
-| `endTs` | int64 | Yes | End timestamp in milliseconds (must be `>= startTs` else `109400`; omitted or future values default to current time) |
+| `startTs` | int64 | No | Start timestamp in milliseconds (`startTs < filledTime <= endTs`; omitted or values older than 7 days ago are clamped to `now - 7 days` without error) |
+| `endTs` | int64 | No | End timestamp in milliseconds (must be `>= startTs` else `109400`; omitted or future values default to current time) |
 | `pageIndex` | int64 | No | 1-based page number, default `1` |
 | `pageSize` | int64 | No | Page size (> 0), default `100`, max `1000` |
 
@@ -1000,16 +1000,16 @@ Query closed position history with zero-based pagination: `pageIndex=0` is the f
 | `symbol` | string | Yes | Trading pair, e.g. BTC-USDT |
 | `currency` | string | No | `USDC` or `USDT` |
 | `positionId` | int64 | No | Position ID; omit for all position histories of the pair |
-| `startTs` | int64 | Yes | Start timestamp in milliseconds, max span 3 months |
-| `endTs` | int64 | Yes | End timestamp in milliseconds, max span 3 months |
+| `startTs` | int64 | Yes | Start timestamp in milliseconds; maximum single query span with `endTs` is **90 days** (`0` defaults to `endTs - 90 days`, exceeding 90 days returns error `109400: the query range is more than ninety days`) |
+| `endTs` | int64 | Yes | End timestamp in milliseconds; maximum single query span with `startTs` is **90 days** |
 | `pageIndex` | int64 | No | Zero-based page number, default `0`; increment to `1`, `2`, etc. for later pages |
-| `pageSize` | int64 | No | Page size, default `100`, max `100` |
+| `pageSize` | int64 | No | Page size, default `100`, max `1000` |
 
 **Response `data`:**
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `positionHistory` | array | Array of historical position objects (descending by `updateTime`, latest first; `avgClosePrice` is returned as `string`; `stopGuaranteed` is returned as `boolean`). This V1 response does not expose a `total` or `list` field |
+| `positionHistory` | array | Array of historical position objects (descending by `updateTime`, latest first; `avgClosePrice` is returned as `string`; `stopGuaranteed` is returned as `boolean`). This V1 response does not expose a `total` or `list` field. For the V2 endpoint using `startTime`/`endTime` and returning `data` directly as an array, see §43 (`/openApi/swap/v2/trade/positionHistory`) |
 
 ---
 
@@ -1019,7 +1019,7 @@ Query closed position history with zero-based pagination: `pageIndex=0` is the f
 
 Rate limit: 5/s per UID.
 
-Query the margin adjustment history for isolated-margin positions.
+Query the margin adjustment history for isolated-margin positions over the **last 30 days**.
 
 **Parameters:**
 
@@ -1027,9 +1027,9 @@ Query the margin adjustment history for isolated-margin positions.
 |-----------|------|----------|-------------|
 | `symbol` | string | Yes | Trading pair, e.g. BTC-USDT |
 | `positionId` | string | Yes | Position ID |
-| `startTime` | int64 | Yes | Start timestamp in milliseconds |
+| `startTime` | int64 | Yes | Start timestamp in milliseconds (supports querying the last 30 days only) |
 | `endTime` | int64 | Yes | End timestamp in milliseconds |
-| `pageIndex` | int64 | Yes | Page number, default 1 |
+| `pageIndex` | int64 | No | Page number (> 0), defaults to `1` if omitted |
 | `pageSize` | int64 | No | Page size, default `10`, max `100` |
 
 **Response `data`:**
@@ -1140,6 +1140,88 @@ Apply for or adjust Virtual Simulated Trading (VST) balance.
 
 ---
 
+### 43. Query Position History (V2)
+
+`GET /openApi/swap/v2/trade/positionHistory`
+
+Rate limit: 5/s per UID.
+
+Query historical perpetual contract position records under the current account (Master and Sub Accounts; API Key permission: **Read**).
+
+- **Currency & Symbol Resolution:** `symbol` supports both `USDT` and `USDC` contracts (e.g. `BTC-USDT`, `BTC-USDC`). When `symbol` is provided, its suffix determines the settlement currency.
+- **Time Window & Pagination:** Maximum single query span between `startTime` and `endTime` is **90 days** (exceeding 90 days returns `109400`). `pageIndex` is **zero-based** (`0` = first page, default `0`; `pageSize` default `100`, max `1000`).
+- **Cumulative Accounting & Reconciliation Notes:**
+  - `positionCommission`, `totalFunding`, `realizedProfit`, and `netProfit` are cumulative amounts for the historical position record. On repeated queries, replace the stored aggregate with the latest value or apply only the difference — do not repeatedly sum full totals.
+  - `closeAllPositions=true` indicates only that the position is fully closed, not that all fees, funding, and accounting are final (subsequent fund flows may still be booked).
+  - `totalFunding=0` alone does not guarantee no funding will be booked later; cross-check `/openApi/swap/v2/user/income`.
+  - In One-way Mode, historical `positionId` can differ from the live open position ID; do not substitute a live `positionId` when filtering historical records.
+
+**Parameters:**
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `symbol` | string | Yes | Trading pair in uppercase with hyphen, e.g. `BTC-USDT` or `BTC-USDC` |
+| `startTime` | int64 | Yes | Start timestamp in milliseconds (max span with `endTime`: **90 days**) |
+| `endTime` | int64 | Yes | End timestamp in milliseconds (max span with `startTime`: **90 days**) |
+| `currency` | string | No | Settlement currency: `USDT` (default) or `USDC`; when `symbol` is provided, its suffix determines the settlement currency |
+| `positionId` | int64 | No | Historical position record ID; omit to return all historical positions matching the filters |
+| `pageIndex` | int64 | No | Zero-based page index, default `0` |
+| `pageSize` | int64 | No | Page size (`> 0`), default `100`, max `1000` |
+| `recvWindow` | int64 | No | Request validity window in milliseconds |
+| `timestamp` | int64 | Yes | Request timestamp in milliseconds |
+
+**Response `data` — array of historical position objects:**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `positionId` | string | Historical position record ID |
+| `symbol` | string | Trading pair, e.g. `BTC-USDT` or `BTC-USDC` |
+| `positionSide` | string | Position direction: `LONG` or `SHORT` |
+| `isolated` | bool | `true` = isolated margin; `false` = cross margin |
+| `closeAllPositions` | bool | `true` when the position is fully closed (does not imply final accounting settlement) |
+| `positionAmt` | string | Position quantity in base asset coins |
+| `closePositionAmt` | string | Closed position quantity |
+| `realizedProfit` | string | Cumulative realized PnL in settlement currency |
+| `netProfit` | string | Net profit and loss |
+| `avgPrice` | string | Average entry price |
+| `avgClosePrice` | string | Average close price |
+| `leverage` | int64 | Leverage multiplier (positive integer, e.g. `20`) |
+| `positionCommission` | string | Cumulative trading commission for this historical position |
+| `totalFunding` | string | Cumulative funding fee for this historical position |
+| `openTime` | int64 | Position open timestamp in milliseconds |
+| `updateTime` | int64 | Last update timestamp in milliseconds |
+
+**Example response:**
+
+```json
+{
+  "code": 0,
+  "msg": "",
+  "data": [
+    {
+      "positionId": "1800000000000000101",
+      "symbol": "BTC-USDC",
+      "isolated": false,
+      "positionSide": "LONG",
+      "openTime": 1720062873000,
+      "updateTime": 1720062878000,
+      "avgPrice": "58942.31",
+      "avgClosePrice": "58930.00",
+      "realizedProfit": "-0.04",
+      "netProfit": "-0.16",
+      "positionAmt": "33.0000",
+      "closePositionAmt": "33.0000",
+      "leverage": 20,
+      "closeAllPositions": true,
+      "positionCommission": "-0.11669358690000001",
+      "totalFunding": "0.00000000000000001388"
+    }
+  ]
+}
+```
+
+---
+
 ## Common Error Codes
 
 Common error codes applicable to all endpoints:
@@ -1148,7 +1230,7 @@ Common error codes applicable to all endpoints:
 |------|-------------|
 | `100001` | Request signature verification failed. Verify the signature algorithm, parameter order, and API secret. |
 | `100004` | The API key does not have the required trading permission. Enable it in the API Key management page. |
-| `100410` | Request rate limit exceeded. Reduce request frequency and retry only after the unblock timestamp returned in `msg`. |
+| `100410` | Request rate limit exceeded. Inspect `msg`: if `"Too many requests, please retry later"` (instant endpoint throttling, no unblock timestamp), reduce concurrency and retry with exponential backoff; if an unblock timestamp / HTTP `Retry-After` header is present (temporary block up to 300s), wait until the specified unblock time. |
 | `100412` | Request is missing the signature parameter. Include a valid signature in your request. |
 | `100413` | API Key is incorrect or missing. Ensure `X-BX-APIKEY` is set in the HTTP request header. |
 | `100419` | The request IP is not in the API Key IP whitelist. Check IP whitelist settings. |

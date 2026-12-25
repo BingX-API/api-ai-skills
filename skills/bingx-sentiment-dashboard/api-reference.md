@@ -46,7 +46,7 @@ Rate limit: public endpoint policy; keep requests conservative and avoid polling
 
 `GET /openApi/swap/v2/quote/premiumIndex`
 
-Rate limit: 1/s per IP.
+Rate limit: 500/10s per IP.
 
 **Base URL:** `https://open-api.bingx.com`
 
@@ -74,7 +74,7 @@ Rate limit: 1/s per IP.
 
 `GET /openApi/swap/v2/quote/openInterest`
 
-Rate limit: 1/s per IP.
+Rate limit: 500/10s per IP.
 
 **Base URL:** `https://open-api.bingx.com`
 
@@ -98,7 +98,7 @@ Rate limit: 1/s per IP.
 
 `GET /openApi/swap/v3/quote/klines`
 
-Rate limit: 1/s per IP.
+Rate limit: 500/10s per IP.
 
 **Base URL:** `https://open-api.bingx.com`
 

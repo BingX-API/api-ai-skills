@@ -77,8 +77,8 @@ Returns daily commission data per invited user broken down by business line (spo
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `startTime` | int64 | Yes | Start timestamp in **milliseconds** (`Long`). Maximum query window is 30 days. Sliding range of last 365 days |
-| `endTime` | int64 | Yes | End timestamp in **milliseconds** (`Long`). Maximum query window is 30 days |
+| `startTime` | int64 | Yes | Start timestamp in **milliseconds** (`Long`, daily granularity). Maximum single query window is **7 days**; sliding lookback range of last **365 days** |
+| `endTime` | int64 | Yes | End timestamp in **milliseconds** (`Long`, daily granularity). Must be > `startTime` with a maximum window of **7 days**; sliding lookback range of last **365 days** |
 | `pageIndex` | int | Yes | Page number, must be greater than 0 |
 | `pageSize` | int | Yes | Page size, must be greater than 0 and maximum 100 |
 | `uid` | int64 | No | Query daily commission of a specific invited user by UID |
@@ -98,7 +98,7 @@ Returns daily commission data per invited user broken down by business line (spo
 | Field | Type | Description |
 |-------|------|-------------|
 | `uid` | long | Invited user UID |
-| `commissionTime` | long | Commission date timestamp |
+| `commissionTime` | long | Commission settlement timestamp in milliseconds (daily granularity) |
 | `tradingVolume` | string | Total trading volume across all business lines, in USDT |
 | `commissionVolume` | string | Total commission rebate amount in USDT |
 | `spotTradingVolume` | string | Spot trading volume converted to USDT |
@@ -186,7 +186,7 @@ Returns API trading commission data for users who are not under an invitation re
 | Field | Type | Description |
 |-------|------|-------------|
 | `uid` | long | UID of the trading user (non-invitation relationship) |
-| `commissionTime` | long | Commission date timestamp |
+| `commissionTime` | long | Commission settlement timestamp in milliseconds (daily granularity) |
 | `tradeVolume` | string | API order amount converted to USDT |
 | `commissionVolume` | string | Rebate commission amount in USDT |
 | `commissionBizType` | int | `81` = perpetual contract; `82` = spot |
@@ -207,10 +207,10 @@ Returns partner (sub-agent/broker) data including new referrals, first-time trad
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `startTime` | int64 | Yes | Start timestamp in **milliseconds** (`Long`). Only last 3 months supported |
-| `endTime` | int64 | Yes | End timestamp in **milliseconds** (`Long`). Only last 3 months supported |
-| `pageIndex` | int | Yes | Page number, must be greater than 0 |
-| `pageSize` | int | Yes | Page size, maximum value is 200 |
+| `startTime` | int64 | No | Start timestamp in **milliseconds** (`Long`, daily granularity). Supports the latest 3 months; defaults to the current month when both `startTime` and `endTime` are omitted |
+| `endTime` | int64 | No | End timestamp in **milliseconds** (`Long`, daily granularity). Supports the latest 3 months; defaults to the current month when both `startTime` and `endTime` are omitted |
+| `pageIndex` | int | No | Page number (> 0), defaults to `1` if omitted |
+| `pageSize` | int | No | Page size (> 0), defaults to `100` if omitted, maximum `200` |
 | `uid` | int64 | No | Filter by a specific partner UID |
 
 **Response `data`:**
@@ -247,7 +247,7 @@ Returns partner (sub-agent/broker) data including new referrals, first-time trad
 
 `GET /openApi/agent/v1/asset/depositDetailList`
 
-Rate limit: see [`references/rate-limits.md`](../references/rate-limits.md) for global policy (per-UID + per-IP throttling, 100410 backoff).
+Rate limit: 20/s per UID.
 
 Query deposit details for users invited by the agent.
 
@@ -357,6 +357,79 @@ Verify whether a specified UID has an invitation (superior) relationship with th
 
 ---
 
+## 9. Channel Commission Details
+
+### Endpoint
+
+`GET /openApi/agent/v1/reward/channelCommissionList`
+
+Rate limit: 10/s per UID.
+
+Queries channel commission details for subordinate users of the current agent, with pagination and optional business type, asset type, and subordinate UID filters. Requires a **Main Account API Key** with **Read** permission (sub-account API keys do not return main-account invited users or commission records).
+
+- The authenticated API Key determines `currentAgentUid`; `uid` only filters subordinate channel users and cannot select a different current agent.
+- `businessType` and `assetType` can be combined; omit either parameter to query all business types or asset types.
+- Default sort order: descending by settlement time (newest channel commissions first).
+- `list` is empty (`[]`) when no records match or `pageIndex` is out of range, while `total` remains accurate. Amounts and commission rates are returned as decimal strings.
+
+**Parameters:**
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `startTime` | int64 | Yes | Query start time as a Unix timestamp in **milliseconds** (`>= 0`) |
+| `endTime` | int64 | Yes | Query end time as a Unix timestamp in **milliseconds** (`>= startTime`) |
+| `pageIndex` | int | Yes | Page number, starting from `1` |
+| `pageSize` | int | Yes | Number of records per page, `1`–`100` |
+| `uid` | long | No | Subordinate channel user UID; omit to query all subordinate channel users |
+| `businessType` | string | No | Business line filter: `standardFutures`, `perpetualFutures`, or `spot`; omit or empty string for all |
+| `assetType` | int | No | Asset type filter: `1` = crypto assets, `2` = traditional finance assets; omit for all |
+
+**Response `data`:**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `list` | array | Channel commission records for the current page |
+| `total` | int | Total number of matching records |
+| `currentAgentUid` | long | UID of the agent associated with the authenticated API Key |
+
+**Channel commission item fields (`list[]`):**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `uid` | long | Subordinate channel user UID |
+| `tradingVolume` | string | Channel trading volume |
+| `expectedTradingFees` | string | Trading fees receivable by the platform |
+| `offsetTradingFees` | string | Trading fee deductions |
+| `collectedTradingFees` | string | Trading fees actually collected by the platform |
+| `commission` | string | Commission amount |
+| `partnerCommissionRate` | string | Partner commission rate |
+
+**Example response:**
+
+```json
+{
+  "code": 0,
+  "timestamp": 1792425600000,
+  "data": {
+    "list": [
+      {
+        "uid": 10000001,
+        "tradingVolume": "10000",
+        "expectedTradingFees": "10",
+        "offsetTradingFees": "2",
+        "collectedTradingFees": "8",
+        "commission": "1.6",
+        "partnerCommissionRate": "0.2"
+      }
+    ],
+    "total": 1,
+    "currentAgentUid": 10000001
+  }
+}
+```
+
+---
+
 ## Common Error Codes
 
 Common error codes applicable to all endpoints:
@@ -390,7 +463,7 @@ For the complete error code list, see [Error Code Reference](../references/error
 ## Notes
 
 - All authenticated endpoints require `X-BX-APIKEY` header and HMAC SHA256 `signature` parameter.
-- `startTime` and `endTime` are Unix timestamps in **milliseconds** (`Long`) across all Agent endpoints (`inviteAccountList`, `commissionDataList`, `third/commissionDataList`, `partnerData`, `depositDetailList`, and `referralCode`).
+- `startTime` and `endTime` are Unix timestamps in **milliseconds** (`Long`) across all Agent endpoints (`inviteAccountList`, `commissionDataList`, `third/commissionDataList`, `partnerData`, `depositDetailList`, `referralCode`, and `channelCommissionList`).
 - **Empty Result Contract:** `inviteAccountList`, `commissionDataList`, `third/commissionDataList`, and `depositDetailList` may return `data: null` when no records match; clients should check for `data == null` before accessing `data.list`.
 - Pagination uses `pageIndex` (1-based) and `pageSize` for all endpoints.
 - For `inviteAccountList` with >10,000 total records, use the `lastUid` cursor: pass the last UID from the current page in each subsequent request.

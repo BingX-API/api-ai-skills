@@ -1,6 +1,6 @@
 # BingX OpenAPI Skills
 
-> A BingX Exchange API Skills Library for AI coding assistants — 31 skill modules covering perpetual futures, spot trading, coin-margined contracts, copy trading, account management, API Broker program, FAQ & troubleshooting, WebSocket streams, and trading analysis.
+> A BingX Exchange API Skills Library for AI coding assistants — 34 skill modules covering perpetual futures, spot trading, coin-margined contracts, copy trading, wealth dual-currency investment, activity center, trading signals, account management, API Broker program, FAQ & troubleshooting, WebSocket streams, and trading analysis.
 
 Once installed, you can interact with the AI using natural language to query market data, place trades, and manage accounts — no manual API coding required.
 
@@ -70,11 +70,14 @@ After installation, the AI assistant will automatically recognize the following 
 - **bingx-agent** — Agent/broker (invited users, commission queries, partner data, etc.)
 - **bingx-broker** — API Broker program (eligibility, commission tiers, online application & status lookup, `X-SOURCE-KEY` order attribution & echo verification, rebate reporting)
 
-**Standard Contract**:
+**Standard Contract, Wealth & Signal**:
 - **bingx-standard-trade** — Standard contract (position query, order history, balance query, etc.)
+- **bingx-wealth** — Wealth Dual-Currency Investment (product list, pre-order quote, subscription order, positions, and order records)
+- **bingx-signal** — Trading Signal Publishing (create USDT-M perpetual KOL signals and shareable clone URLs)
 
-**Announcements & FAQ**:
+**Announcements, Activity Center & FAQ**:
 - **bingx-announcement** — Query official announcements (latest announcements, promotions, product updates, maintenance notices, listing/delisting, funding rate, crypto scout, etc.)
+- **bingx-activity** — Activity Center campaigns (public activity listings and authenticated account-visible activity listings)
 - **bingx-faq** — Official OpenAPI FAQ (45+ Q&As), error code & rate limit troubleshooting, documentation route lookup, and read-only diagnostics (server time, UID ownership, API Key permissions)
 
 **Trading Analysis**:
@@ -212,17 +215,20 @@ After reading these files, the AI can autonomously handle HMAC SHA256 signing, r
 | `bingx-agent` | Agent/broker: invited users, commission queries, partner data, etc. | Yes |
 | `bingx-broker` | API Broker program guide, onboarding, `X-SOURCE-KEY` order attribution & rebate reporting | Info: No / APIs: Yes |
 
-### Standard Contract
+### Standard Contract, Wealth & Signal
 
 | Skill | Purpose | Auth Required |
 |-------|---------|---------------|
 | `bingx-standard-trade` | Standard contract: position query, order history, balance query, etc. | Yes |
+| `bingx-wealth` | Wealth Dual-Currency Investment: product list, pre-order quote, subscription, positions & records | Yes |
+| `bingx-signal` | KOL trading signal publishing: create USDT-M perpetual signals and shareable URLs | Yes |
 
-### Announcement
+### Announcements, Activity Center & FAQ
 
 | Skill | Purpose | Auth Required |
 |-------|---------|---------------|
 | `bingx-announcement` | Official announcements: latest announcements, promotions, product updates, maintenance notices, listing/delisting, etc. | No |
+| `bingx-activity` | Activity Center: public campaigns (no auth) and account-visible campaigns (signed) | Public: No / Account: Yes |
 | `bingx-faq` | Official FAQ, error code & rate limit troubleshooting, docs route lookup, and read-only diagnostics | FAQ: No / Diagnostics: Yes |
 
 ### Trading Analysis

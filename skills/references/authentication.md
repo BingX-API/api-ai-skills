@@ -190,7 +190,7 @@ positionSide=SHORT&quantity=0.01&recvWindow=5000&side=SELL&symbol=ETH-USDT&times
 BingX API uses `timestamp` + `recvWindow` to guard against replay attacks. The server rejects any request whose timestamp falls outside the acceptance window. To maximize security:
 
 - **Keep recvWindow as small as possible.** The default of `5000` (5 seconds) is recommended. Only increase it if you experience clock-drift or high-latency conditions.
-- **Synchronize your clock.** Use NTP or the BingX server-time endpoint (`GET /openApi/swap/v1/server/time`) to keep your local clock within 1–2 seconds of the server.
+- **Synchronize your clock.** Use NTP or the BingX server-time endpoint (`GET /openApi/swap/v2/server/time`) to keep your local clock within 1–2 seconds of the server.
 - **Use HTTPS only.** All BingX API base URLs enforce TLS. Never downgrade to HTTP — this prevents man-in-the-middle interception and replay.
 - **Nonce (not yet supported).** The BingX API does not currently accept a `nonce` parameter. If nonce support is added in the future, include a `crypto.randomUUID()` value in every request for stronger per-request uniqueness. Monitor the official changelog for updates.
 - **IP whitelist.** Binding your API Key to a specific IP address prevents replayed requests from unauthorized networks, even within the `recvWindow` window.

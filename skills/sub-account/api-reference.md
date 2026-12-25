@@ -36,7 +36,7 @@ Rate limit: 10/s per UID. API Key permission: **Read**.
 
 `GET /openApi/v1/account/apiPermissions`
 
-Rate limit: 2/s per UID. API Key permission: **Read**.
+Rate limit: 5/s per UID. API Key permission: **Read**.
 
 > **Note:** On HTTP 200, this endpoint returns the payload JSON object **directly at root** (no `code`/`msg`/`data` wrapper).
 
@@ -57,7 +57,7 @@ Rate limit: 2/s per UID. API Key permission: **Read**.
 
 `GET /openApi/v1/account/apiRestrictions`
 
-Rate limit: 2/s per UID. API Key permission: **Read**.
+Rate limit: 5/s per UID. API Key permission: **Read**.
 
 > **Note:** On HTTP 200, this endpoint returns the payload JSON object **directly at root** (no `code`/`msg`/`data` wrapper).
 
@@ -110,7 +110,7 @@ Rate limit: 5/s per UID. API Key permission: **Read**.
 
 `POST /openApi/subAccount/v1/create` — **JSON body**
 
-Rate limit: 1/s per UID. API Key permission: **Manage Subaccounts**.
+Rate limit: 5/s per UID. API Key permission: **Manage Subaccounts**.
 
 **Parameters (JSON body):**
 
@@ -133,7 +133,7 @@ Rate limit: 1/s per UID. API Key permission: **Manage Subaccounts**.
 
 `GET /openApi/subAccount/v1/list`
 
-Rate limit: 1/s per UID. API Key permission: **Read**.
+Rate limit: 5/s per UID. API Key permission: **Read**.
 
 **Parameters:**
 
@@ -186,7 +186,7 @@ Rate limit: 5/s per UID. API Key permission: **Read**.
 
 `POST /openApi/subAccount/v1/updateStatus` — **JSON body**
 
-Rate limit: 1/s per UID. API Key permission: **Manage Subaccounts**.
+Rate limit: 5/s per UID. API Key permission: **Manage Subaccounts**.
 
 **Parameters (JSON body):**
 
@@ -312,7 +312,7 @@ Returns empty object `{}` on success.
 
 `POST /openApi/account/v1/innerTransfer/authorizeSubAccount`
 
-Rate limit: 5/s per UID. API Key permission: **Manage Subaccounts**.
+Rate limit: 10/s per UID. API Key permission: **Manage Subaccounts**.
 
 **Parameters (form):**
 
@@ -424,7 +424,7 @@ Rate limit: 5/s per UID. API Key permission: **Read**.
 
 `GET /openApi/wallets/v1/capital/subAccount/innerTransfer/records`
 
-Rate limit: 5/s per UID. API Key permission: **Read**.
+Rate limit: 10/s per UID. API Key permission: **Read**.
 
 **Parameters:**
 

@@ -9,6 +9,8 @@ Real-time market data streams for BingX USDT-M perpetual futures via WebSocket. 
 
 **WebSocket Endpoint:** `wss://open-api-swap.bingx.com/swap-market`
 
+**Connection & Subscription Limits:** Up to **600** WebSocket connections per IP, **200** topics per connection (exceeding returns `code: 80403`, `your topic num over max 200`, connection stays open), and **300** upstream requests per **10 seconds** per connection (excluding `Ping`/`Pong` heartbeats; exceeding rejects excess requests without disconnecting and returns `code: 100410`, `Too many requests on this WebSocket connection (limit: 300 requests per 10s), please slow down`, at most once per 10s window).
+
 ## Quick Reference
 
 | Channel | dataType Format | Description | Push Frequency |

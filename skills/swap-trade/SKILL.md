@@ -41,7 +41,8 @@ Authenticated trading endpoints for BingX perpetual futures. All endpoints requi
 | `/openApi/swap/v1/twap/orderDetail` | GET | Query TWAP order details | Yes |
 | `/openApi/swap/v1/twap/order` | POST | Create TWAP order | Yes |
 | `/openApi/swap/v1/twap/cancelOrder` | POST | Cancel TWAP order | Yes |
-| `/openApi/swap/v1/trade/positionHistory` | GET | Query position history | Yes |
+| `/openApi/swap/v1/trade/positionHistory` | GET | Query position history (V1) | Yes |
+| `/openApi/swap/v2/trade/positionHistory` | GET | Query position history (V2, cumulative PnL/fee/funding) | Yes |
 | `/openApi/swap/v1/maintMarginRatio` | GET | Query maintenance margin ratio | Yes |
 | `/openApi/swap/v2/trade/marginType` | GET | Query margin type | Yes |
 | `/openApi/swap/v2/trade/marginType` | POST | Set margin type (ISOLATED/CROSSED) | Yes |
@@ -432,7 +433,7 @@ await fetchSigned("prod-live", API_KEY, SECRET, "POST",
 
 ## Additional Resources
 
-For full parameter descriptions, response schemas, and all 42 endpoints, see [api-reference.md](api-reference.md).
+For full parameter descriptions, response schemas, and all 43 endpoints, see [api-reference.md](api-reference.md).
 
 ---
 

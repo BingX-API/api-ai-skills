@@ -6,7 +6,7 @@ The API documentation field `api.rate-limitation` specifies the documented UID r
 
 The documentation changelog dated 2025-12-16 states that the former IP limits for account endpoint groups 2 and 3 were removed: the group-wide 2000 requests per 10 seconds and per-endpoint 300 requests per 10 seconds no longer apply.
 
-Group 1 is displayed as 500 requests per 10 seconds in the documentation renderer, not 1 request per second. Existing group-1 annotations require a separate endpoint-by-endpoint audit; do not infer a live API limit from an identifier.
+Group 1 is displayed as 500 requests per 10 seconds (`500/10s` per IP) in the documentation renderer, not 1 request per second or 1 request per 10 seconds. Public market endpoint annotations across this skill collection use `500/10s per IP`.
 
 Removal of the former group limits does not imply unlimited requests, exemption from other service protections, or verification of the live API configuration for every source IP.
 
@@ -27,7 +27,7 @@ The following method/path pairs could not be matched exactly to the checked docu
 - `GET /openApi/copyTrading/v1/swap/trace/currentTrack`
 - `POST /openApi/copyTrading/v1/swap/trace/closeTrackOrder`
 - `POST /openApi/cswap/v1/trade/order`
-- `POST /openApi/cswap/v1/trade/allOpenOrders`
+- `DELETE /openApi/cswap/v1/trade/allOpenOrders`
 - `GET /openApi/swap/v1/trade/positionHistory`
 
 Where no documented UID rate remains, the annotation explicitly says that the rate is not verified. Do not invent a numeric replacement.
@@ -72,6 +72,14 @@ In addition to request-frequency rate limits (`100410`), BingX enforces rolling 
 - **Restriction & auto-recovery**: Once triggered, buying (Spot) or opening/adding positions (USDT-M Perpetual) for the affected order category is automatically restricted for **10 minutes** and lifted automatically once expired. Selling (Spot) and reducing/closing positions (Perpetual) remain unaffected.
 - **Error codes**: Spot API returns `code: 100400` and USDT-M Perpetual API returns `code: 109400` with a reference to `https://bingx.com/en/support/articles/39958644800537` in `msg`.
 - **Client guidance**: Auto-canceled `PostOnly`, `IOC`, and `FOK` orders count toward cancellation rate statistics. Pause new buy/open orders for the restricted category for 10 minutes instead of tight-loop retrying (continuous identical failures can also trigger `109429`), and tune quoting logic to improve fill ratios. Always refer to `https://bingx.com/en/support/articles/39958644800537` for the latest official thresholds.
+
+## WebSocket Connection, Subscription & Request Rate Limits
+
+- **Connection limit per IP**: Up to **600** WebSocket connections per IP; exceeding this limit causes new connection attempts to fail.
+- **Subscription limit per connection**: Up to **200** topics per WebSocket connection; exceeding this limit returns error code `80403` (`your topic num over max 200`) while keeping the connection open.
+- **Upstream request rate limit per connection**: Up to **300 requests per 10 seconds** per WebSocket connection (covers `sub` / `unsub` requests; `Ping` / `Pong` heartbeats are excluded). Excess requests are rejected without disconnecting, and at most one error frame is returned per 10-second window with error code `100410`:
+  `{"id":"","code":100410,"msg":"Too many requests on this WebSocket connection (limit: 300 requests per 10s), please slow down","dataType":"","data":null}`
+- **Client guidance**: Pace and batch subscribe/unsubscribe bursts smoothly so each connection stays within 200 active topics and 300 upstream requests per 10 seconds.
 
 ## Client Behavior
 

@@ -33,7 +33,8 @@ Applies to all endpoints. Common errors applicable across endpoints. Covers sign
 | `100004` | The API key does not have the required trading permission. Enable it in the API Key management page. |
 | `100400` | Request routing error. Common reasons: API endpoint does not exist — verify the path in the API docs; Incorrect request method (GET/POST). |
 | `100404` | The requested API path does not exist or the request method is incorrect. Verify the URL and method. |
-| `100410` | Request rate limit exceeded. Distinguish two scenarios by checking `msg` (not every `100410` requires waiting 300 seconds): **(1) Instant endpoint throttling** (no unblock timestamp; returns `{"code":100410,"msg":"Too many requests, please retry later"}`) — short-term burst throttling without a temporary ban; reduce concurrency and retry with exponential backoff (plus jitter); **(2) IP / UID rate-limit temporary block** (with unblock timestamp; returns `Rate limit exceeded. Please retry after <ms> (in <s>s).` plus HTTP `Retry-After` header in seconds; per-endpoint isolated up to 300s and retries during cooldown do not extend the timer) — stop polling immediately and retry only after the specified unblock timestamp or `Retry-After` duration. |
+| `100410` | Request rate limit exceeded. Distinguish three scenarios by checking `msg` (not every `100410` requires waiting 300 seconds): **(1) REST instant endpoint throttling** (no unblock timestamp; returns `{"code":100410,"msg":"Too many requests, please retry later"}`) — short-term burst throttling without a temporary ban; reduce concurrency and retry with exponential backoff (plus jitter); **(2) REST IP / UID rate-limit temporary block** (with unblock timestamp; returns `Rate limit exceeded. Please retry after <ms> (in <s>s).` plus HTTP `Retry-After` header in seconds; per-endpoint isolated up to 300s and retries during cooldown do not extend the timer) — stop polling immediately and retry only after the specified unblock timestamp or `Retry-After` duration; **(3) WebSocket single-connection request throttling** (up to 300 upstream requests per 10s per connection, excluding `Ping`/`Pong` heartbeats; returns `{"code":100410,"msg":"Too many requests on this WebSocket connection (limit: 300 requests per 10s), please slow down"}`) — the connection stays open and at most one error frame is returned per 10s window; pace and batch subscribe/unsubscribe requests. |
+| `80403` | WebSocket subscription topic count exceeds the per-connection limit (maximum 200 topics; returns `your topic num over max 200`) or unauthorized. The connection stays open; reduce topics per connection or split across multiple connections (up to 600 connections per IP). |
 | `100412` | Request is missing the signature parameter. Include a valid signature in your request. |
 | `100413` | API Key is incorrect or missing. Ensure the API Key is correct and not deleted, and that `X-BX-APIKEY` is set in the HTTP request header. |
 | `100419` | The request IP is not in the API Key IP whitelist. Check IP whitelist settings in the API Key management page. |
@@ -49,8 +50,14 @@ All example payloads below use synthetic placeholders (no real user identifiers,
 // 100410 (Scenario 1) — Instant endpoint throttling (no unblock timestamp; use exponential backoff)
 {"code": 100410, "msg": "Too many requests, please retry later"}
 
-// 100410 (Scenario 2) — IP / UID temporary block (up to 300s cooldown; also check HTTP Retry-After header)
+// 100410 (Scenario 2) — REST IP / UID temporary block (up to 300s cooldown; also check HTTP Retry-After header)
 {"code": 100410, "msg": "Rate limit exceeded. Please retry after 1797415006153 (in 179s)."}
+
+// 100410 (Scenario 3) — WebSocket single-connection request throttling (300 requests per 10s; connection stays open)
+{"id": "", "code": 100410, "msg": "Too many requests on this WebSocket connection (limit: 300 requests per 10s), please slow down", "dataType": "", "data": null}
+
+// 80403 — WebSocket single-connection topic limit exceeded (max 200 topics; connection stays open)
+{"id": "sub-1", "code": 80403, "msg": "your topic num over max 200", "dataType": "", "data": null}
 
 // 100413 — Invalid or missing API Key
 {"code": 100413, "msg": "Incorrect apiKey, please check your valid api key in https://bingx.com/en/account/api"}

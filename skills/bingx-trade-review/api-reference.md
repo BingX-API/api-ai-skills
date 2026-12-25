@@ -8,7 +8,7 @@
 
 `GET /openApi/swap/v2/trade/allOrders`
 
-Rate limit: 1/s per UID.
+Rate limit: 5/s per UID.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -25,7 +25,7 @@ Rate limit: 1/s per UID.
 
 `GET /openApi/swap/v2/trade/allFillOrders`
 
-Rate limit: 1/s per UID.
+Rate limit: 5/s per UID.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|

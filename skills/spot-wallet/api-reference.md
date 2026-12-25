@@ -175,7 +175,7 @@ Rate limit: 2 requests/s per UID. API Key permission: **Withdraw**.
 
 `GET /openApi/wallets/v1/capital/deposit/address`
 
-Rate limit: 2 requests/s per UID. API Key permission: **Read**.
+Rate limit: 1/s per UID; 500/10s per IP. API Key permission: **Read**.
 Only available for main (mother) accounts.
 
 **Parameters:**

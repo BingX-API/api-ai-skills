@@ -17,7 +17,7 @@
 
 `GET /openApi/swap/v2/server/time`
 
-Rate limit: see [`references/rate-limits.md`](../references/rate-limits.md) for global policy (per-IP throttling, `100410` backoff).
+Rate limit: 10/s per IP.
 
 Public unauthenticated endpoint returning BingX server time in milliseconds. Use this to diagnose local clock drift when troubleshooting `109400` or expired-timestamp errors.
 
@@ -58,7 +58,7 @@ Returns the authenticated account's display/profile short UID and account status
 
 `GET /openApi/v1/account/apiRestrictions`
 
-Rate limit: 2/s per UID. API Key permission: **Read**.
+Rate limit: 5/s per UID. API Key permission: **Read**.
 
 Returns permission flags and IP whitelist status for the currently authenticated API Key. Useful for diagnosing `100413` or permission-denied errors.
 

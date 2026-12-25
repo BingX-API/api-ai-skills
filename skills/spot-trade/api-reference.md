@@ -283,6 +283,8 @@ Rate limit: 10/s per UID.
 
 Rate limit: 5/s per UID.
 
+> **Retention & Default Window:** Supports querying trade fills within the **past 7 days** only. If `startTime` / `endTime` are omitted or invalid, data from the **past 24 hours** is returned by default.
+
 **Request Parameters:**
 
 | Parameter | Type | Required | Description |

@@ -21,6 +21,9 @@ skills:
   - agent
   - broker
   - standard-trade
+  - wealth
+  - activity
+  - signal
   - announcement
   - faq
   - swap-ws-market

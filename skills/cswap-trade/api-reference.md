@@ -80,6 +80,73 @@ Build and validate the nested object first, convert `stopPrice` and optional `pr
 }
 ```
 
+### Place a New Order (V2)
+
+`POST /openApi/cswap/v2/trade/order`
+
+Rate limit: 5/s per UID.
+
+Places a Coin-M perpetual futures order and returns the created order object nested under `data.order`. API Key permission: **Professional Futures Trading**.
+
+**Parameters:**
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `symbol` | string | Yes | Trading pair in uppercase, e.g. `BTC-USD` |
+| `side` | string | Yes | Order side: `BUY` or `SELL` |
+| `positionSide` | string | Yes | Position direction: `BOTH` in one-way mode; `LONG` or `SHORT` in hedge mode |
+| `type` | string | Yes | Order type: `LIMIT`, `MARKET`, `STOP_MARKET`, `TAKE_PROFIT_MARKET`, `STOP`, `TAKE_PROFIT` |
+| `quantity` | float64 | No | Order quantity in number of contracts (`LIMIT` requires `quantity` and `price`; `MARKET` requires `quantity`; USD/USDT notional sizing is not supported) |
+| `price` | float64 | No | Limit order price aligned with `pricePrecision` / `tickSize` (required for `LIMIT`, `STOP`, `TAKE_PROFIT`) |
+| `stopPrice` | float64 | No | Trigger price (required for `STOP_MARKET`, `TAKE_PROFIT_MARKET`, `STOP`, `TAKE_PROFIT`) |
+| `workingType` | string | No | Trigger price source for `stopPrice`: `MARK_PRICE` (default), `CONTRACT_PRICE`, or `INDEX_PRICE` |
+| `timeInForce` | string | No | Time in force: `GTC`, `IOC`, `FOK`, or `PostOnly` |
+| `takeProfit` | string | No | JSON-string query parameter for attached take-profit (`TAKE_PROFIT_MARKET` or `TAKE_PROFIT`); nested `stopPrice` and optional `price` must be JSON numbers |
+| `stopLoss` | string | No | JSON-string query parameter for attached stop-loss (`STOP_MARKET` or `STOP`); nested `stopPrice` and optional `price` must be JSON numbers |
+| `clientOrderId` | string | No | User-defined unique order ID (1–40 chars; converted to lowercase by the system) |
+| `recvWindow` | int64 | No | Request validity window in milliseconds |
+| `timestamp` | int64 | Yes | Request timestamp in milliseconds |
+
+**Response `data.order`:**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `orderId` | string | System-generated unique order ID (string) |
+| `symbol` | string | Trading pair, e.g. `BTC-USD` |
+| `side` | string | `BUY` or `SELL` |
+| `positionSide` | string | `BOTH`, `LONG`, or `SHORT` |
+| `type` | string | Order type |
+| `price` | float64 | Order price (`0` for market orders) |
+| `quantity` | float64 | Order quantity in contracts |
+| `stopPrice` | float64 | Trigger price (`0` if not applicable) |
+| `workingType` | string | Trigger price source |
+| `clientOrderId` | string | User-defined order ID (lowercase) |
+| `timeInForce` | string | Time in force (`GTC`, `IOC`, `FOK`, `PostOnly`) |
+
+**Example response:**
+
+```json
+{
+  "code": 0,
+  "msg": "",
+  "data": {
+    "order": {
+      "orderId": "1800000000000000001",
+      "symbol": "ETH-USD",
+      "positionSide": "SHORT",
+      "side": "SELL",
+      "type": "LIMIT",
+      "price": 3777,
+      "quantity": 20,
+      "stopPrice": 0,
+      "workingType": "",
+      "clientOrderId": "1800000000000000001",
+      "timeInForce": "GTC"
+    }
+  }
+}
+```
+
 ---
 
 ## 2. Cancel Order
@@ -123,7 +190,7 @@ Cancel an order that is currently in a pending state.
 
 ### Cancel All Open Orders for a Symbol
 
-`POST /openApi/cswap/v1/trade/allOpenOrders`
+`DELETE /openApi/cswap/v1/trade/allOpenOrders`
 
 Rate limit: 5/s per UID.
 
@@ -758,7 +825,7 @@ Futures-specific error codes:
 | `104103` | Cannot switch position mode while positions or pending orders exist. Close all first. |
 | `109400` | Invalid request parameters — symbol format, missing fields, value range, timestamp, or position mode mismatch. |
 | `109421` | The specified order does not exist — may have been filled, cancelled, or order ID is incorrect. |
-| `109425` | The trading pair does not exist or is not supported. Call /openApi/cswap/v1/quote/contracts to verify. |
+| `109425` | The trading pair does not exist or is not supported. Call /openApi/cswap/v1/market/contracts to verify. |
 | `109500` | Internal server error. If it persists, retry later or contact support. |
 | `110206` | TP/SL orders reached the maximum limit. Cancel some existing TP/SL orders first. |
 | `110400` | The submitted order parameters do not meet the requirements. Verify price, quantity, etc. |

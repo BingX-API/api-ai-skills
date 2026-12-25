@@ -163,7 +163,7 @@ Transfers an asset between the user's own accounts (e.g., Fund â†’ Spot, Fund â†
 
 `GET /openApi/api/v3/asset/transfer`
 
-Rate limit: 10/s per UID.
+Rate limit: 3/s per UID.
 
 Returns historical asset transfer records. Query by `type` or `tranId` (at least one required).
 

@@ -13,7 +13,15 @@
 | 现货 | `wss://open-api-ws.bingx.com/market` | `wss://open-api-ws.bingx.com/market?listenKey=<key>` |
 | 币本位永续合约 | `wss://open-api-cswap-ws.bingx.com/market` | `wss://open-api-cswap-ws.bingx.com/market?listenKey=<key>` |
 
-> **连接数限制**：单 IP 最大允许建立 **240** 个 WebSocket 连接。
+### 连接、订阅与请求频率限制
+
+| 限制项 | 限额 | 超限行为与返回错误 |
+|--------|------|-------------------|
+| 单 IP 最大连接数 | **600** 条 WebSocket 连接 | 新连接建立失败 |
+| 单连接最大订阅 topic 数 | **200** 个 topic | 返回错误码 `80403`（`your topic num over max 200`），**连接保持不断开** |
+| 单连接上行请求频率上限 | **300 次 / 10 秒**（含 `sub`/`unsub`；`Ping`/`Pong` 心跳不计入） | 超出请求被拒绝，**连接保持不断开**，每个 10 秒窗口最多回传 1 帧错误提示（错误码 `100410`）：`{"id":"","code":100410,"msg":"Too many requests on this WebSocket connection (limit: 300 requests per 10s), please slow down","dataType":"","data":null}` |
+
+> 建连批量订阅或分批换订（`unsub` + `sub`）时请平缓控制发送节奏，避免 10 秒内单连接超过 300 条请求。
 
 ---
 

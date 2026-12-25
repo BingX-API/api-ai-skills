@@ -1,6 +1,6 @@
 ---
 name: bingx-agent
-description: BingX Agent (affiliate/broker) management — query invited users, daily commission details, agent user information, API transaction commission, and partner information. Use when the user asks about BingX agent invited users, affiliate commissions, referral relationships, partner data, or broker commission reports.
+description: BingX Agent (affiliate/broker) management — query invited users, daily commission details, channel commission details, agent user information, API transaction commission, and partner information. Use when the user asks about BingX agent invited users, affiliate or channel commissions, referral relationships, partner data, or broker commission reports.
 ---
 
 # BingX Agent
@@ -23,6 +23,7 @@ Authenticated read-only endpoints for BingX Agent (affiliate/broker) data. All e
 | `/openApi/agent/v1/asset/depositDetailList` | GET | Query deposit details of invited users | Yes |
 | `/openApi/agent/v1/commissionDataList/referralCode` | GET | Query invitation code commission data | Yes |
 | `/openApi/agent/v1/account/superiorCheck` | GET | Check if a user is a superior agent | Yes |
+| `/openApi/agent/v1/reward/channelCommissionList` | GET | Query channel commission details for subordinate users | Yes |
 
 ---
 
@@ -42,8 +43,8 @@ Authenticated read-only endpoints for BingX Agent (affiliate/broker) data. All e
 
 ### Commission Parameters
 
-* **startTime**: Start timestamp in **milliseconds** (`Long`, e.g. `1704067200000`); maximum query window 30 days; sliding range of last 365 days
-* **endTime**: End timestamp in **milliseconds** (`Long`); maximum query window 30 days
+* **startTime**: Start timestamp in **milliseconds** (`Long`, e.g. `1704067200000`); maximum single query window **7 days**; sliding range of last 365 days
+* **endTime**: End timestamp in **milliseconds** (`Long`); maximum single query window **7 days**; sliding range of last 365 days
 * **uid**: Optional — filter by a specific invited user UID
 * **recvWindow**: Request validity window in milliseconds
 
@@ -56,11 +57,21 @@ Authenticated read-only endpoints for BingX Agent (affiliate/broker) data. All e
 
 ### Partner Information Parameters
 
-* **startTime**: Start timestamp in **milliseconds** (`Long`, required); supports last 3 months only
-* **endTime**: End timestamp in **milliseconds** (`Long`, required); supports last 3 months only
+* **startTime**: Start timestamp in **milliseconds** (`Long`, optional); supports last 3 months only (defaults to current month if both `startTime` and `endTime` are omitted)
+* **endTime**: End timestamp in **milliseconds** (`Long`, optional); supports last 3 months only (defaults to current month if both `startTime` and `endTime` are omitted)
 * **uid**: Optional — filter by a specific partner UID
-* **pageIndex**: Page number — required, must be > 0
-* **pageSize**: Page size — required, maximum value 200 for this endpoint
+* **pageIndex**: Page number — optional (defaults to `1`), must be > 0
+* **pageSize**: Page size — optional (defaults to `100`), maximum value `200` for this endpoint
+
+### Channel Commission Parameters
+
+* **startTime**: Query start timestamp in **milliseconds** (`int64`, >= 0)
+* **endTime**: Query end timestamp in **milliseconds** (`int64`, >= `startTime`)
+* **pageIndex**: Page number, starting from `1`
+* **pageSize**: Number of records per page, `1`–`100`
+* **uid**: Optional — subordinate channel user UID filter (cannot switch the authenticated agent)
+* **businessType**: Optional — `standardFutures`, `perpetualFutures`, or `spot` (omit or empty string for all)
+* **assetType**: Optional — `1` (crypto assets) or `2` (traditional finance assets); omit for all
 
 ### Enums
 
@@ -72,7 +83,7 @@ Authenticated read-only endpoints for BingX Agent (affiliate/broker) data. All e
 
 * **pageIndex**: Positive integer, must be > 0
 * **pageSize**: Positive integer, must be > 0; max 100 or 200 depending on endpoint
-* **startTime** / **endTime**: Unix timestamps in **milliseconds** (`Long`) across all Agent endpoints (`inviteAccountList`, `commissionDataList`, `third/commissionDataList`, `partnerData`, `depositDetailList`, `referralCode`); `endTime` must be ≥ `startTime`; max query window 30 days (92 days for `referralCode`)
+* **startTime** / **endTime**: Unix timestamps in **milliseconds** (`Long`) across all Agent endpoints (`inviteAccountList`, `commissionDataList`, `third/commissionDataList`, `partnerData`, `depositDetailList`, `referralCode`, `channelCommissionList`); `endTime` must be ≥ `startTime`; max single query window varies by endpoint (`7 days` for `v2/reward/commissionDataList`, `30 days` for `inviteAccountList`, `90 days` lookback for `depositDetailList`, `3 months` lookback for `partnerData`, `92 days` window for `referralCode`)
 * **uid**: When provided, must be a positive integer
 * **commissionBizType**: Must be `81` (perpetual) or `82` (spot)
 * **lastUid**: When paginating > 10,000 records, pass the last UID from the previous page
@@ -251,6 +262,22 @@ const result = await fetchSigned("prod-live", API_KEY, SECRET, "GET",
 );
 ```
 
+**Query channel commission details:**
+
+```typescript
+const result = await fetchSigned("prod-live", API_KEY, SECRET, "GET",
+  "/openApi/agent/v1/reward/channelCommissionList", {
+    startTime: 1704067200000,
+    endTime:   1704672000000,
+    pageIndex: 1,
+    pageSize:  20,
+    businessType: "perpetualFutures",
+    assetType: 1,
+  }
+);
+// result.list, result.total, result.currentAgentUid
+```
+
 ## Additional Resources
 
 For full parameter descriptions and response schemas, see [api-reference.md](api-reference.md).
@@ -275,6 +302,7 @@ If the user's intent is unclear, present options:
 > - Query daily commission details (invitation relationship)
 > - Look up agent relationship info for a specific user UID
 > - Query API transaction commission (non-invitation relationship)
+> - Query channel commission details for subordinate users
 > - Query partner information
 
 ### Step 2 — Collect Time Range (if applicable)

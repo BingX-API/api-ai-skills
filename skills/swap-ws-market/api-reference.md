@@ -7,7 +7,7 @@
 - All messages are GZIP compressed; client must decompress before parsing
 - Server sends `Ping`; client must reply `Pong` to keep connection alive
 - No authentication required for market data streams
-- Maximum **240** concurrent WebSocket connections per IP
+- Maximum **600** concurrent WebSocket connections per IP
 
 ---
 

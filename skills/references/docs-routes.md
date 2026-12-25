@@ -31,9 +31,9 @@ Authoritative mapping from BingX Open API guides, REST endpoints, and WebSocket 
 | `bingx-swap-market` | `https://developers.bingx.com/api-docs/en?view=docs&id=swap-v2-quote-ticker` |
 | `bingx-swap-trade` | `https://developers.bingx.com/api-docs/en?view=docs&id=swap-v2-trade-order-post` |
 | `bingx-swap-account` | `https://developers.bingx.com/api-docs/en?view=docs&id=swap-v3-user-balance` |
-| `bingx-swap-ws-market` | `https://developers.bingx.com/api-docs/en?view=docs&id=swap-ws-Swap-BTC-USDT-trade` |
+| `bingx-swap-ws-market` | `https://developers.bingx.com/api-docs/en?view=docs&id=swap-ws-trade` |
 | `bingx-swap-ws-account` | `https://developers.bingx.com/api-docs/en?view=docs&id=swap-ws-listenkey-post` |
-| `bingx-spot-market` | `https://developers.bingx.com/api-docs/en?view=docs&id=spot-v2-market-depth` |
+| `bingx-spot-market` | `https://developers.bingx.com/api-docs/en?view=docs&id=spot-v2-quote-ticker` |
 | `bingx-spot-trade` | `https://developers.bingx.com/api-docs/en?view=docs&id=spot-v1-trade-order-post` |
 | `bingx-spot-account` | `https://developers.bingx.com/api-docs/en?view=docs&id=spot-v1-account-balance` |
 | `bingx-spot-wallet` | `https://developers.bingx.com/api-docs/en?view=docs&id=api-v3-capital-deposit-hisrec` |
@@ -50,6 +50,9 @@ Authoritative mapping from BingX Open API guides, REST endpoints, and WebSocket 
 | `bingx-agent` | `https://developers.bingx.com/api-docs/en?view=docs&id=agent-v1-account-inviteAccountList` |
 | `bingx-broker` | `https://developers.bingx.com/api-docs/en?view=broker` |
 | `bingx-standard-trade` | `https://developers.bingx.com/api-docs/en?view=docs&id=contract-v1-balance` |
+| `bingx-wealth` | `https://developers.bingx.com/api-docs/en?view=docs&id=wealth-v1-product-dual-currency-invest-asset-list-post` |
+| `bingx-activity` | `https://developers.bingx.com/api-docs/en?view=docs&id=agent-activity-v1-getPublicActivityList` |
+| `bingx-signal` | `https://developers.bingx.com/api-docs/en?view=docs&id=signal-social-v1-swap-signal-post` |
 | `bingx-announcement` | `https://developers.bingx.com/api-docs/en?view=docs&id=content-v1-announcement` |
 | `bingx-faq` | `https://developers.bingx.com/api-docs/en?view=docs&id=sign-faq` |
 | Strategy & Analysis Skills (`bingx-technical-analysis`, `bingx-rsi-bottom-hunter`, `bingx-maker-entry`, `bingx-trade-review`, `bingx-dynamic-sl-tp`, `bingx-sentiment-dashboard`, `bingx-trading-plan`) | `https://developers.bingx.com/api-docs/en?view=skills` |
@@ -68,7 +71,6 @@ Authoritative mapping from BingX Open API guides, REST endpoints, and WebSocket 
 | Cookbooks & Quickstarts | USDT-M Perpetual Programmatic Reconciliation Guide (Fills × Positions × Income) | `cookbook-swap-reconciliation` | `https://developers.bingx.com/api-docs/en?view=docs&id=cookbook-swap-reconciliation` |
 | Cookbooks & Quickstarts | Quantitative Order Idempotency, Protective SL/TP & Private WebSocket Reliability | `cookbook-quant-reliability` | `https://developers.bingx.com/api-docs/en?view=docs&id=cookbook-quant-reliability` |
 | Basics, FAQ & WebSocket Rules | Basics | `sign-basic` | `https://developers.bingx.com/api-docs/en?view=docs&id=sign-basic` |
-| Basics, FAQ & WebSocket Rules | WebSocket rules | `sign-ws-rules` | `https://developers.bingx.com/api-docs/en?view=docs&id=sign-ws-rules` |
 | Basics, FAQ & WebSocket Rules | FAQ | `sign-faq` | `https://developers.bingx.com/api-docs/en?view=docs&id=sign-faq` |
 | Basics, FAQ & WebSocket Rules | Error Code Reference | `error-codes` | `https://developers.bingx.com/api-docs/en?view=docs&id=error-codes` |
 | Create API Key | Create an API key | `apikey-create` | `https://developers.bingx.com/api-docs/en?view=docs&id=apikey-create` |
@@ -178,15 +180,8 @@ To build a link for any row below, insert its `docId` into:
 | WS | `{symbol}@lastPrice` | Subscribe to the last price | `swap-ws-last-price` |
 | WS | `{symbol}@markPrice` | Subscribe to the mark price | `swap-ws-mark-price` |
 | WS | `{symbol}@bookTicker` | Subscribe to the book ticker | `swap-ws-book-ticker` |
+| WS | `SYN-USDT@bookTicker / depth5 / BTC-USDT@bookTicker` | bookTicker connection freshness check | `swap-book-ticker-freshness` |
 | WS | `{symbol}@incrDepth` | Subscribe to incremental depth | `swap-ws-incr-depth` |
-| WS | `ws:Swap:BTC-USDT@depth5@500ms` | Partial Order Book Depth | `swap-ws-Swap-BTC-USDT-depth5-500ms` |
-| WS | `ws:Swap:BTC-USDT@trade` | Subscribe the Latest Trade Detail | `swap-ws-Swap-BTC-USDT-trade` |
-| WS | `ws:Swap:BTC-USDT@kline_1m` | Subscribe K-Line Data | `swap-ws-Swap-BTC-USDT-kline_1m` |
-| WS | `ws:Swap:BTC-USDT@ticker` | Subscribe to 24-hour price changes | `swap-ws-Swap-BTC-USDT-ticker` |
-| WS | `ws:Swap:BTC-USDT@lastPrice` | Subscribe to latest price changes | `swap-ws-Swap-BTC-USDT-lastPrice` |
-| WS | `ws:Swap:BTC-USDT@markPrice` | Subscribe to latest mark price changes | `swap-ws-Swap-BTC-USDT-markPrice` |
-| WS | `ws:Swap:BTC-USDT@bookTicker` | Subscribe to the Book Ticker Streams | `swap-ws-Swap-BTC-USDT-bookTicker` |
-| WS | `ws:Swap:BTC-USDT@incrDepth` | Incremental Depth Information | `swap-ws-Swap-BTC-USDT-incrDepth` |
 
 #### WebSocket Account Data
 
@@ -221,24 +216,24 @@ To build a link for any row below, insert its `docId` into:
 
 | Method | Path / Stream | Title | `docId` |
 |--------|---------------|-------|---------|
-| GET | `/openApi/spot/v2/market/depth` | Query aggregated depth | `spot-v2-market-depth` |
-| GET | `/openApi/spot/v1/market/trades` | Query recent trades | `spot-v1-market-trades` |
-| GET | `/openApi/spot/v2/market/kline` | Query klines | `spot-v2-market-kline` |
-| GET | `/openApi/spot/v1/ticker/24hr` | Query the 24h ticker | `spot-v1-ticker-24hr` |
-| GET | `/openApi/spot/v2/ticker/price` | Query the last price | `spot-v2-ticker-price` |
-| GET | `/openApi/spot/v1/ticker/bookTicker` | Query the book ticker | `spot-v1-ticker-bookTicker` |
-| GET | `/openApi/market/his/v1/kline` | Query historical klines | `market-his-v1-kline` |
-| GET | `/openApi/market/his/v1/trade` | Query historical trades | `market-his-v1-trade` |
 | GET | `/openApi/spot/v1/common/symbols` | Spot trading symbols | `spot-v1-common-symbols` |
-| GET | `/openApi/spot/v2/quote/historicalTrades` | Historical Trades | `spot-v2-quote-historicalTrades` |
-| GET | `/openApi/spot/v2/quote/trades` | Recent Trades List | `spot-v2-quote-trades` |
 | GET | `/openApi/spot/v1/market/depth` | Order Book | `spot-v1-market-depth` |
-| GET | `/openApi/spot/v2/quote/klines` | Kline/Candlestick Data | `spot-v2-quote-klines` |
-| GET | `/openApi/spot/v2/quote/ticker` | 24hr Ticker Price Change Statistics | `spot-v2-quote-ticker` |
 | GET | `/openApi/spot/v2/quote/depth` | Order Book aggregation | `spot-v2-quote-depth` |
+| GET | `/openApi/spot/v2/quote/trades` | Recent Trades List | `spot-v2-quote-trades` |
+| GET | `/openApi/spot/v2/quote/historicalTrades` | Historical Trades | `spot-v2-quote-historicalTrades` |
+| GET | `/openApi/spot/v2/quote/klines` | Kline/Candlestick Data | `spot-v2-quote-klines` |
+| GET | `/openApi/spot/v2/quote/historicalKlines` | Historical K-line | `spot-v2-quote-historicalKlines` |
+| GET | `/openApi/spot/v2/quote/ticker` | 24hr Ticker Price Change Statistics | `spot-v2-quote-ticker` |
 | GET | `/openApi/spot/v2/quote/price` | Symbol Price Ticker | `spot-v2-quote-price` |
 | GET | `/openApi/spot/v2/quote/bookTicker` | Symbol Order Book Ticker | `spot-v2-quote-bookTicker` |
-| GET | `/openApi/spot/v2/quote/historicalKlines` | Historical K-line | `spot-v2-quote-historicalKlines` |
+| GET | `/openApi/spot/v2/market/depth` | [Legacy] Query aggregated depth | `spot-v2-market-depth` |
+| GET | `/openApi/spot/v1/market/trades` | [Legacy] Query recent trades | `spot-v1-market-trades` |
+| GET | `/openApi/spot/v2/market/kline` | [Legacy] Query klines | `spot-v2-market-kline` |
+| GET | `/openApi/spot/v1/ticker/24hr` | [Legacy] Query the 24h ticker | `spot-v1-ticker-24hr` |
+| GET | `/openApi/spot/v2/ticker/price` | [Legacy] Query the last price | `spot-v2-ticker-price` |
+| GET | `/openApi/spot/v1/ticker/bookTicker` | [Legacy] Query the book ticker | `spot-v1-ticker-bookTicker` |
+| GET | `/openApi/market/his/v1/kline` | [Legacy] Query historical klines | `market-his-v1-kline` |
+| GET | `/openApi/market/his/v1/trade` | [Legacy] Query historical trades | `market-his-v1-trade` |
 
 #### WebSocket Market Data
 
@@ -251,13 +246,6 @@ To build a link for any row below, insert its `docId` into:
 | WS | `{symbol}@lastPrice` | Subscribe to the last price | `spot-ws-last-price` |
 | WS | `{symbol}@bookTicker` | Subscribe to the book ticker | `spot-ws-book-ticker` |
 | WS | `{symbol}@incrDepth` | Subscribe to incremental depth | `spot-ws-incr-depth` |
-| WS | `ws:Spot:BTC-USDT@trade` | Subscribe to Trade Detail | `spot-ws-Spot-BTC-USDT-trade` |
-| WS | `ws:Spot:BTC-USDT@kline_1min` | K-line Streams | `spot-ws-Spot-BTC-USDT-kline_1min` |
-| WS | `ws:Spot:BTC-USDT@depth5` | Subscribe Market Depth Data | `spot-ws-Spot-BTC-USDT-depth5-500ms-2` |
-| WS | `ws:Spot:BTC-USDT@ticker` | Subscribe to 24-hour Price Change | `spot-ws-Spot-BTC-USDT-ticker` |
-| WS | `ws:Spot:BTC-USDT@lastPrice` | Spot Latest Trade Price | `spot-ws-Spot-BTC-USDT-lastPrice` |
-| WS | `ws:Spot:BTC-USDT@bookTicker` | Spot Best Order Book | `spot-ws-Spot-BTC-USDT-bookTicker` |
-| WS | `ws:Spot:BTC-USDT@incrDepth` | Incremental and Full Depth Information | `spot-ws-Spot-BTC-USDT-incrDepth` |
 
 #### WebSocket Account Data
 
@@ -268,8 +256,6 @@ To build a link for any row below, insert its `docId` into:
 | DELETE | `/openApi/user/auth/userDataStream` | Delete a listen key | `spot-ws-listenkey-delete` |
 | WS | `wss://open-api-ws.bingx.com/market?listenKey=` | Order update, spot.executionReport | `spot-ws-execution-report` |
 | WS | `wss://open-api-ws.bingx.com/market?listenKey=` | Account update, ACCOUNT_UPDATE | `spot-ws-account-update` |
-| WS | `ws:Spot:spot.executionReport` | order update event | `spot-ws-Spot-spot-executionReport` |
-| WS | `ws:Spot:ACCOUNT_UPDATE` | Subscription account balance push | `spot-ws-Spot-ACCOUNT_UPDATE` |
 
 #### Trading
 
@@ -329,13 +315,6 @@ To build a link for any row below, insert its `docId` into:
 | WS | `{symbol}@bookTicker` | Subscribe to the book ticker | `cswap-ws-book-ticker` |
 | WS | `{symbol}@kline_{interval}` | Kline data | `cswap-ws-kline` |
 | WS | `{symbol}@ticker` | Subscribe to the 24h ticker | `cswap-ws-ticker` |
-| WS | `ws:CSwap:BTC-USD@trade` | Subscribe to Trade Details | `cswap-ws-CSwap-BTC-USD-trade` |
-| WS | `ws:CSwap:BTC-USD@lastPrice` | Subscribe to the Latest Transaction Price | `cswap-ws-CSwap-BTC-USD-lastPrice` |
-| WS | `ws:CSwap:BTC-USD@markPrice` | Subscribe to Mark Price | `cswap-ws-CSwap-BTC-USD-markPrice` |
-| WS | `ws:CSwap:BTC-USD@depth5` | Subscribe to Limited Depth | `cswap-ws-CSwap-BTC-USD-depth5` |
-| WS | `ws:CSwap:BTC-USD@bookTicker` | Subscribe to Best Bid and Ask | `cswap-ws-CSwap-BTC-USD-bookTicker` |
-| WS | `ws:CSwap:BTC-USD@kline_1m` | Subscribe to Latest Trading Pair K-Line | `cswap-ws-CSwap-BTC-USD-kline_1m` |
-| WS | `ws:CSwap:BTC-USD@ticker` | Subscribe to 24-Hour Price Change | `cswap-ws-CSwap-BTC-USD-ticker` |
 
 #### WebSocket Account Data
 

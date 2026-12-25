@@ -17,9 +17,10 @@ Coin-M contracts are **coin-margined** (settled in the base asset, e.g., BTC). S
 
 | Endpoint | Method | Description | Auth |
 |----------|--------|-------------|------|
-| `/openApi/cswap/v1/trade/order` | POST | Place a new order | Yes |
+| `/openApi/cswap/v1/trade/order` | POST | Place a new order (V1) | Yes |
+| `/openApi/cswap/v2/trade/order` | POST | Place a new order (V2, returns `data.order`) | Yes |
 | `/openApi/cswap/v1/trade/cancelOrder` | DELETE | Cancel an order | Yes |
-| `/openApi/cswap/v1/trade/allOpenOrders` | POST | Cancel all open orders for a symbol | Yes |
+| `/openApi/cswap/v1/trade/allOpenOrders` | DELETE | Cancel all open orders for a symbol | Yes |
 | `/openApi/cswap/v1/trade/closeAllPositions` | POST | Close all positions | Yes |
 | `/openApi/cswap/v1/trade/openOrders` | GET | Query open orders | Yes |
 | `/openApi/cswap/v1/trade/orderDetail` | GET | Query a single order by ID | Yes |
@@ -335,6 +336,23 @@ const order = await fetchSigned("prod-live", API_KEY, SECRET, "POST",
 );
 ```
 
+**Place a limit order via V2 (`data.order` wrapper):**
+
+```typescript
+const data = await fetchSigned("prod-live", API_KEY, SECRET, "POST",
+  "/openApi/cswap/v2/trade/order", {
+    symbol: "BTC-USD",
+    side: "BUY",
+    positionSide: "LONG",
+    type: "LIMIT",
+    quantity: 1,
+    price: 65000,
+    timeInForce: "GTC",
+  }
+);
+// data.order.orderId, data.order.symbol, data.order.timeInForce
+```
+
 **Cancel an order:**
 
 ```typescript
@@ -349,7 +367,7 @@ await fetchSigned("prod-live", API_KEY, SECRET, "DELETE",
 **Cancel all open orders for a symbol:**
 
 ```typescript
-await fetchSigned("prod-live", API_KEY, SECRET, "POST",
+await fetchSigned("prod-live", API_KEY, SECRET, "DELETE",
   "/openApi/cswap/v1/trade/allOpenOrders", {
     symbol: "BTC-USD",
   }
@@ -401,7 +419,7 @@ const data = await fetchSigned("prod-live", API_KEY, SECRET, "GET",
 
 ## Additional Resources
 
-For full parameter descriptions, response schemas, and all 15 endpoints, see [api-reference.md](api-reference.md).
+For full parameter descriptions, response schemas, and all 18 endpoints, see [api-reference.md](api-reference.md).
 
 ---
 

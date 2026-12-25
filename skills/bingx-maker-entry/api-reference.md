@@ -8,7 +8,7 @@
 
 `GET /openApi/swap/v2/quote/depth`
 
-Rate limit: 1/s per IP.
+Rate limit: 500/10s per IP.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -23,7 +23,7 @@ Rate limit: 1/s per IP.
 
 `POST /openApi/swap/v2/trade/order`
 
-Rate limit: 2/s per UID.
+Rate limit: 10/s per UID.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -41,7 +41,7 @@ Rate limit: 2/s per UID.
 
 `DELETE /openApi/swap/v2/trade/order`
 
-Rate limit: 2/s per UID.
+Rate limit: 10/s per UID.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|

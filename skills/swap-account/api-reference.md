@@ -275,6 +275,554 @@ fs.writeFileSync("fund_flow.xlsx", Buffer.from(buffer));
 
 ---
 
+## 6. Query Position Share Templates
+
+`GET /openApi/swap/v1/user/positionShareTemplates`
+
+Rate limit: 5/s per UID.
+
+Returns official background templates available for perpetual position share cards (Master and Sub Accounts; API Key permission: **Read**).
+
+**Request Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `profitStatus` | string | No | Optional profit status filter: `PROFIT` or `LOSS`. Omit to return templates for both `PROFIT` and `LOSS` |
+
+**Response `data` — array of template objects:**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `templateId` | string | Background template ID, usable as `templateId` in `positionShareData` and `positionShareImage` |
+| `profitStatus` | string | Applicable profit status: `PROFIT` or `LOSS` |
+| `materialUrl` | string | Official background material image URL |
+| `isDefault` | bool | Whether this template is the default for its `profitStatus` |
+| `sortOrder` | int | Display sort order starting from `0` (ascending) |
+
+**Example response:**
+
+```json
+{
+  "code": 0,
+  "msg": "",
+  "data": [
+    {
+      "templateId": "1001",
+      "profitStatus": "PROFIT",
+      "materialUrl": "https://static-app.bb-os.com/share/template-profit-1.png",
+      "isDefault": true,
+      "sortOrder": 0
+    }
+  ]
+}
+```
+
+---
+
+## 7. Query Position Share Data
+
+`GET /openApi/swap/v1/user/positionShareData`
+
+Rate limit: 5/s per UID.
+
+Returns formatted PnL, prices, holding duration, referral info, and matching background templates for an open position or a fully closed position from the **past 90 days** (API Key permission: **Read**).
+
+**Request Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `symbol` | string | Yes | Trading pair in uppercase hyphenated format, e.g. `BTC-USDT` or `BTC-USDC` |
+| `positionId` | int64 | Yes | Position ID (positive integer; supports open positions and full-close positions from the past 90 days) |
+| `templateId` | string | No | Optional background template ID (`1`–`64` alphanumeric, `_`, or `-` chars) matching the position's profit status; defaults to the default template when omitted |
+
+**Response `data`:**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `positionId` | string | Position ID |
+| `symbol` | string | Trading pair, e.g. `BTC-USDT` |
+| `marginCoin` | string | Margin/settlement currency, e.g. `USDT` or `USDC` |
+| `positionSide` | string | Position side: `LONG` or `SHORT` |
+| `marginMode` | string | Margin mode: `CROSSED` or `ISOLATED` |
+| `leverage` | int32 | Contract leverage multiplier |
+| `positionStatus` | string | `OPEN` or `CLOSED` |
+| `profitStatus` | string | `PROFIT` or `LOSS` |
+| `entryPrice` | string | Average entry price formatted to contract precision |
+| `refPrice` | string | Reference price (last/mark price for open positions; average close price for closed positions) |
+| `refPriceType` | string | `LAST_PRICE`, `MARK_PRICE`, or `CLOSE_PRICE` |
+| `pnlAmount` | string | Raw PnL amount decimal string |
+| `pnlAmountFormatted` | string | Formatted PnL amount with sign and currency (e.g. `"+240.00 USDT"`) |
+| `pnlRate` | string | Raw ROI percentage numeric string without `%` (e.g. `"25.26"`) |
+| `pnlRateFormatted` | string | Formatted ROI percentage string (e.g. `"+25.26%"`) |
+| `holdingSeconds` | int64 | Holding duration in seconds |
+| `holdingTime` | string | Formatted holding duration text (empty string if unavailable) |
+| `snapshotTime` | int64 | Snapshot timestamp in milliseconds |
+| `nickname` | string | Account display nickname |
+| `avatarUrl` | string | Account avatar URL |
+| `referralCode` | string | Referral code |
+| `shareUrl` | string | Invite/share URL |
+| `isVip` | bool | Whether VIP styling applies |
+| `vipDesc` | string | VIP badge description |
+| `communityName` | string | Community display name |
+| `templateId` | string | Selected template ID |
+| `materialUrl` | string | Selected template background URL |
+| `templates` | array | Available templates sorted by `sortOrder` ascending |
+
+**Example response:**
+
+```json
+{
+  "code": 0,
+  "msg": "",
+  "data": {
+    "positionId": "1800000000000000101",
+    "symbol": "BTC-USDT",
+    "marginCoin": "USDT",
+    "positionSide": "LONG",
+    "marginMode": "CROSSED",
+    "leverage": 20,
+    "positionStatus": "OPEN",
+    "profitStatus": "PROFIT",
+    "entryPrice": "95000.0",
+    "refPrice": "96200.0",
+    "refPriceType": "LAST_PRICE",
+    "pnlAmount": "240.00",
+    "pnlAmountFormatted": "+240.00 USDT",
+    "pnlRate": "25.26",
+    "pnlRateFormatted": "+25.26%",
+    "holdingSeconds": 5400,
+    "holdingTime": "1h 30m",
+    "snapshotTime": 1764842400000,
+    "nickname": "demo_user_001",
+    "avatarUrl": "https://static-app.bb-os.com/avatar/demo.png",
+    "referralCode": "ABCDEF",
+    "shareUrl": "https://bingx.com/invite/ABCDEF",
+    "isVip": false,
+    "vipDesc": "",
+    "communityName": "",
+    "templateId": "1001",
+    "materialUrl": "https://static-app.bb-os.com/share/template-profit-1.png",
+    "templates": [
+      {
+        "templateId": "1001",
+        "profitStatus": "PROFIT",
+        "materialUrl": "https://static-app.bb-os.com/share/template-profit-1.png",
+        "isDefault": true,
+        "sortOrder": 0
+      }
+    ]
+  }
+}
+```
+
+---
+
+## 8. Generate Position Share Image
+
+`GET /openApi/swap/v1/user/positionShareImage`
+
+Rate limit: 2/s per UID.
+
+Renders and returns a **binary PNG image stream** (`Content-Type: image/png`, `1080x1350`) for an open position or a fully closed position from the **past 90 days** (API Key permission: **Read**). On business or validation error, returns JSON `{ "code": ..., "msg": "...", "data": null }` (`Content-Type: application/json`).
+
+**Request Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `symbol` | string | Yes | Trading pair in uppercase hyphenated format, e.g. `BTC-USDT` or `BTC-USDC` |
+| `positionId` | int64 | Yes | Position ID (positive integer; supports open positions and full-close positions from the past 90 days) |
+| `templateId` | string | No | Optional background template ID (`1`–`64` alphanumeric, `_`, or `-` chars) |
+| `showPnlRate` | bool | No | Display PnL rate (ROI%): `true` (default) or `false` |
+| `showPnlAmount` | bool | No | Display PnL amount: `true` (default) or `false` |
+| `showPersonalInfo` | bool | No | Display avatar and nickname: `true` (default) or `false` |
+| `showReferralCode` | bool | No | Display referral code and QR code: `true` (default) or `false` |
+| `showVipInfo` | bool | No | Display VIP badge and gold theme: `true` (default) or `false` |
+| `showHoldingTime` | bool | No | Display holding duration: `true` (default) or `false` |
+| `showCommunityInfo` | bool | No | Display community info: `true` (default) or `false` |
+
+**Response body:**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `image` | binary | Raw PNG image bytes (`Content-Type: image/png`); inspect `Content-Type` header before parsing because error responses return `application/json` with `{ "code", "msg" }` |
+
+---
+
+## 9. Chart Supported Symbols
+
+`GET /openApi/swap/v1/quote/chartSymbols`
+
+Rate limit: 2/s per UID.
+
+Queries perpetual trading pairs supported by the trading analytics chart endpoints (`openInterest/history`, `longShortRatio/history`, `liquidation/heatmap`, `liquidation/levels`, `liquidation/statistics`). Requires HMAC-SHA256 signature (`API Key permission: Read`). A single-symbol query still returns an array; unsupported or unknown pairs return `[]`.
+
+**Request Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `symbol` | string | No | Trading pair in uppercase, e.g. `BTC-USDT`; omit or pass empty string for all supported pairs |
+
+**Response `data` — array of chart support objects:**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `symbol` | string | Trading pair supporting at least one analytics chart |
+| `chartSupport` | object | Chart availability flags for the symbol |
+| `chartSupport.liquidationHeatmap` | boolean | Whether `liquidation/heatmap` (§12) is supported |
+| `chartSupport.liquidationLevels` | boolean | Whether `liquidation/levels` (§13) is supported |
+| `chartSupport.openInterestHistory` | boolean | Whether `openInterest/history` (§10) is supported |
+| `chartSupport.liquidationStatistics` | boolean | Whether `liquidation/statistics` (§14) is supported |
+| `chartSupport.longShortRatio` | boolean | Whether `longShortRatio/history` (§11) is supported |
+
+**Example response:**
+
+```json
+{
+  "code": 0,
+  "msg": "",
+  "data": [
+    {
+      "symbol": "BTC-USDT",
+      "chartSupport": {
+        "liquidationHeatmap": true,
+        "liquidationLevels": true,
+        "openInterestHistory": true,
+        "liquidationStatistics": true,
+        "longShortRatio": true
+      }
+    }
+  ]
+}
+```
+
+---
+
+## 10. Open Interest History
+
+`GET /openApi/swap/v1/openInterest/history`
+
+Rate limit: 2/s per UID.
+
+Queries historical open interest time-series points and period change rates for a chart-supported perpetual pair (`API Key permission: Read`). Query `/openApi/swap/v1/quote/chartSymbols` first to check supported symbols. `points` are sorted by `time` ascending.
+
+**Request Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `symbol` | string | Yes | Trading pair in uppercase, e.g. `BTC-USDT` |
+| `interval` | string | Yes | Query time range: `1h`, `4h`, `12h`, `1d`, `1w`, `1M`, `3M`, or `1y` (e.g. `1d`) |
+
+**Response `data`:**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `symbol` | string | Trading pair symbol |
+| `interval` | string | Requested time range, e.g. `1d` |
+| `updateTime` | int64 | Data publication timestamp in milliseconds |
+| `refreshSeconds` | int64 | Suggested client refresh interval in seconds (e.g. `300`) |
+| `startTime` | int64 | Start timestamp covered by returned data (ms) |
+| `endTime` | int64 | End timestamp covered by returned data (ms) |
+| `pointInterval` | string | Sampling interval of history points (e.g. `1h`), if supplied |
+| `openInterest` | string | Latest open interest (empty string if unavailable) |
+| `openInterestValue` | string | Latest open interest notional value (empty string if unavailable) |
+| `changes` | array | Interval change statistics (`interval`, `changeRate`) |
+| `points` | array | Chronological data points (`time` in ms ascending, `openInterest`, `price`) |
+
+**Example response:**
+
+```json
+{
+  "code": 0,
+  "msg": "",
+  "data": {
+    "symbol": "BTC-USDT",
+    "interval": "1d",
+    "updateTime": 1794960000000,
+    "refreshSeconds": 300,
+    "startTime": 1794873600000,
+    "endTime": 1794960000000,
+    "pointInterval": "1h",
+    "openInterest": "1000",
+    "openInterestValue": "63500000",
+    "changes": [
+      {
+        "interval": "1d",
+        "changeRate": "0.02"
+      }
+    ],
+    "points": [
+      {
+        "time": 1794873600000,
+        "openInterest": "980",
+        "price": "63000"
+      },
+      {
+        "time": 1794877200000,
+        "openInterest": "1000",
+        "price": "63500"
+      }
+    ]
+  }
+}
+```
+
+---
+
+## 11. Long Short Ratio History
+
+`GET /openApi/swap/v1/longShortRatio/history`
+
+Rate limit: 2/s per UID.
+
+Queries historical long/short ratio series (`ACCOUNT`, `USER`, and/or `POSITION`) for a chart-supported perpetual pair (`API Key permission: Read`). Series follow fixed order (`ACCOUNT`, `USER`, `POSITION`); `points` within each series are sorted by `time` ascending.
+
+**Request Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `symbol` | string | Yes | Trading pair in uppercase, e.g. `BTC-USDT` |
+| `interval` | string | Yes | Query time range: `12h`, `1d`, `1w`, `1M`, `3M`, or `1y` (e.g. `1d`) |
+| `ratioType` | string | No | Ratio dimension: `ACCOUNT`, `USER`, or `POSITION`. Omit to return all three series |
+
+**Response `data`:**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `symbol` | string | Trading pair symbol |
+| `interval` | string | Requested time range, e.g. `1d` |
+| `updateTime` | int64 | Data publication timestamp in milliseconds |
+| `refreshSeconds` | int64 | Suggested client refresh interval in seconds (e.g. `300`) |
+| `startTime` | int64 | Start timestamp covered by returned data (ms) |
+| `endTime` | int64 | End timestamp covered by returned data (ms) |
+| `pointInterval` | string | Sampling interval of history points (e.g. `1h`), if supplied |
+| `series` | array | Ratio series objects (`ratioType`, optional `sourceScope`/`exchange`, and `points[]` with `time` and `ratio`) |
+
+**Example response:**
+
+```json
+{
+  "code": 0,
+  "msg": "",
+  "data": {
+    "symbol": "BTC-USDT",
+    "interval": "1d",
+    "updateTime": 1794960000000,
+    "refreshSeconds": 300,
+    "startTime": 1794873600000,
+    "endTime": 1794960000000,
+    "pointInterval": "1h",
+    "series": [
+      {
+        "ratioType": "ACCOUNT",
+        "points": [
+          {
+            "time": 1794873600000,
+            "ratio": "1.2"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+---
+
+## 12. Liquidation Heatmap
+
+`GET /openApi/swap/v1/liquidation/heatmap`
+
+Rate limit: 1/s per UID.
+
+Queries the liquidation model intensity 2D heatmap (`timeAxis` x `priceAxis`) along with reference price candles (`API Key permission: Read`). `intensityUnit` is always `modelIntensity` (relative model intensity, not raw USD liquidation volume). `timeAxis` and `priceAxis` are ascending; `points` are `[timeIndex, priceIndex, intensity]` with zero-based indices sorted by `(timeIndex ASC, priceIndex ASC)`.
+
+**Request Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `symbol` | string | Yes | Trading pair in uppercase, e.g. `BTC-USDT` |
+| `interval` | string | Yes | Query time range: `12h`, `1d`, `1w`, `1M`, `3M`, or `1y` (e.g. `1d`) |
+
+**Response `data`:**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `symbol` | string | Trading pair symbol |
+| `interval` | string | Requested time range, e.g. `1d` |
+| `updateTime` | int64 | Data publication timestamp in milliseconds |
+| `refreshSeconds` | int64 | Suggested client refresh interval in seconds (e.g. `300`) |
+| `startTime` | int64 | Start timestamp covered by returned data (ms) |
+| `endTime` | int64 | End timestamp covered by returned data (ms) |
+| `klineInterval` | string | Candle interval included with the heatmap, e.g. `1h` |
+| `timeAxis` | array | Ascending array of Unix millisecond timestamps |
+| `priceAxis` | array | Ascending array of price level strings |
+| `points` | array | Array of `[timeIndex, priceIndex, intensity]` tuples (zero-based indices into `timeAxis` and `priceAxis`) |
+| `maxIntensity` | string | Maximum intensity value in `points` (upper bound for heatmap color scale) |
+| `intensityUnit` | string | Always `modelIntensity` |
+| `klines` | array | Ascending candle objects (`time`, `open`, `high`, `low`, `close`) |
+
+**Example response:**
+
+```json
+{
+  "code": 0,
+  "msg": "",
+  "data": {
+    "symbol": "BTC-USDT",
+    "interval": "1d",
+    "updateTime": 1794960000000,
+    "refreshSeconds": 300,
+    "startTime": 1794873600000,
+    "endTime": 1794960000000,
+    "klineInterval": "1h",
+    "timeAxis": [1794873600000, 1794877200000],
+    "priceAxis": ["63000", "64000"],
+    "points": [[0, 0, "10.5"], [1, 1, "20"]],
+    "maxIntensity": "20",
+    "intensityUnit": "modelIntensity",
+    "klines": [
+      {
+        "time": 1794873600000,
+        "open": "63500",
+        "high": "64000",
+        "low": "63000",
+        "close": "63800"
+      }
+    ]
+  }
+}
+```
+
+---
+
+## 13. Liquidation Levels
+
+`GET /openApi/swap/v1/liquidation/levels`
+
+Rate limit: 2/s per UID.
+
+Queries liquidation model intensity distribution across price levels around `currentPrice` (`API Key permission: Read`). `points` are sorted by `price` ascending; `intensityUnit` is `modelIntensity`.
+
+**Request Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `symbol` | string | Yes | Trading pair in uppercase, e.g. `BTC-USDT` |
+
+**Response `data`:**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `symbol` | string | Trading pair symbol |
+| `updateTime` | int64 | Data publication timestamp in milliseconds |
+| `refreshSeconds` | int64 | Suggested client refresh interval in seconds (e.g. `300`) |
+| `currentPrice` | string | Current reference price as a decimal string |
+| `intensityUnit` | string | Always `modelIntensity` |
+| `points` | array | Price-sorted level objects (`price`, `currentIntensity`, `cumulativeLong` [value below `currentPrice`, `"0"` at `currentPrice`, `null` above], `cumulativeShort` [value above `currentPrice`, `"0"` at `currentPrice`, `null` below]) |
+
+**Example response:**
+
+```json
+{
+  "code": 0,
+  "msg": "",
+  "data": {
+    "symbol": "BTC-USDT",
+    "updateTime": 1794960000000,
+    "refreshSeconds": 300,
+    "currentPrice": "63500",
+    "intensityUnit": "modelIntensity",
+    "points": [
+      {
+        "price": "63000",
+        "currentIntensity": "10",
+        "cumulativeLong": "10",
+        "cumulativeShort": null
+      },
+      {
+        "price": "63500",
+        "currentIntensity": "0",
+        "cumulativeLong": "0",
+        "cumulativeShort": "0"
+      },
+      {
+        "price": "64000",
+        "currentIntensity": "20",
+        "cumulativeLong": null,
+        "cumulativeShort": "20"
+      }
+    ]
+  }
+}
+```
+
+---
+
+## 14. Liquidation Statistics
+
+`GET /openApi/swap/v1/liquidation/statistics`
+
+Rate limit: 2/s per UID.
+
+Queries historical long and short liquidation statistics and summary overview windows for a chart-supported perpetual pair (`API Key permission: Read`). `points` are sorted by `time` ascending.
+
+**Request Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `symbol` | string | Yes | Trading pair in uppercase, e.g. `BTC-USDT` |
+| `interval` | string | Yes | Query time range: `1h`, `4h`, `12h`, `1d`, `1w`, `1M`, `3M`, or `1y` (e.g. `1d`) |
+
+**Response `data`:**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `symbol` | string | Trading pair symbol |
+| `interval` | string | Requested time range, e.g. `1d` |
+| `updateTime` | int64 | Data publication timestamp in milliseconds |
+| `refreshSeconds` | int64 | Suggested client refresh interval in seconds (e.g. `300`) |
+| `startTime` | int64 | Start timestamp covered by returned data (ms) |
+| `endTime` | int64 | End timestamp covered by returned data (ms) |
+| `pointInterval` | string | Sampling interval of history points (e.g. `1h`), if supplied |
+| `overview` | array | Summary windows (`interval`, `longLiquidation`, `shortLiquidation`, `totalLiquidation`) |
+| `points` | array | Chronological data points (`time` ascending, `longLiquidation`, `shortLiquidation`, `price`) |
+
+**Example response:**
+
+```json
+{
+  "code": 0,
+  "msg": "",
+  "data": {
+    "symbol": "BTC-USDT",
+    "interval": "1d",
+    "updateTime": 1794960000000,
+    "refreshSeconds": 300,
+    "startTime": 1794873600000,
+    "endTime": 1794960000000,
+    "pointInterval": "1h",
+    "overview": [
+      {
+        "interval": "1d",
+        "longLiquidation": "100",
+        "shortLiquidation": "200",
+        "totalLiquidation": "300"
+      }
+    ],
+    "points": [
+      {
+        "time": 1794873600000,
+        "longLiquidation": "100",
+        "shortLiquidation": "200",
+        "price": "63500"
+      }
+    ]
+  }
+}
+```
+
+---
+
 ## Common Error Codes
 
 Common error codes applicable to all endpoints:

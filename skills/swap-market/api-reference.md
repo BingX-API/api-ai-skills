@@ -12,7 +12,7 @@ Private trading and account APIs retain their authentication requirements.
 
 `GET /openApi/swap/v2/quote/contracts`
 
-Rate limit: 1/s per IP.
+Rate limit: 500/10s per IP.
 
 Returns specifications for all available perpetual swap contracts.
 
@@ -55,7 +55,7 @@ Returns specifications for all available perpetual swap contracts.
 
 `GET /openApi/swap/v2/quote/depth`
 
-Rate limit: 1/s per IP.
+Rate limit: 500/10s per IP.
 
 Returns current order book bids and asks.
 
@@ -86,7 +86,7 @@ REST depth does not return `lastUpdateId`. It cannot supply a sequence baseline 
 
 `GET /openApi/swap/v2/quote/trades`
 
-Rate limit: 1/s per IP.
+Rate limit: 500/10s per IP.
 
 Returns the most recent public trades.
 
@@ -171,7 +171,7 @@ This is the documented IP limit, not a guarantee of an exclusive per-endpoint qu
 
 `GET /openApi/swap/v2/quote/fundingRate`
 
-Rate limit: 1/s per IP.
+Rate limit: 500/10s per IP.
 
 Returns historical settled funding-rate records. It does not provide an estimated next-settlement funding rate or a `nextFundingTime` field. To query the next settlement time, use `premiumIndex.nextFundingTime`; a settlement time is not an estimated funding rate.
 
@@ -199,7 +199,7 @@ Returns historical settled funding-rate records. It does not provide an estimate
 
 `GET /openApi/swap/v3/quote/klines`
 
-Rate limit: 1/s per IP.
+Rate limit: 500/10s per IP.
 
 Returns OHLCV candlestick data.
 
@@ -226,6 +226,7 @@ Returns OHLCV candlestick data.
 - `2h` / `4h` / `6h` / `8h` / `12h`: last **1095 days** (3 years, max `1000`)
 - `1d` / `3d` / `1w` / `1M`: **since symbol listing** (max `1000`)
 - Queries outside the available lookback window return `HTTP 200` with `{"code": 0, "msg": "", "data": []}`. Switch to a coarser interval (e.g., `1h` or `1d`) for longer historical lookbacks.
+- **Rate Limit & `100410` Scenarios (`500/10s` per IP):** Distinguish the two `100410` responses — `{"code": 100410, "msg": "Too many requests, please retry later"}` indicates instant endpoint throttling (no unblock timestamp, not a 300s ban; reduce concurrency and retry with exponential backoff + jitter), whereas `Rate limit exceeded. Please retry after <ms> (in <s>s).` with HTTP `Retry-After` indicates an IP temporary block (up to 300s; wait until the specified unblock time).
 
 **Response `data` — array of candle objects:**
 
@@ -246,9 +247,9 @@ Read these six named fields, not positional array indices. This endpoint does no
 
 `GET /openApi/swap/v2/quote/openInterest`
 
-Rate limit: 1/s per IP.
+Rate limit: 500/10s per IP.
 
-Returns the total open interest for a single contract. For querying open interest across all contracts in a single batch call, prefer the V3 open interest endpoint (`/openApi/swap/v3/quote/openInterest`).
+Returns the total open interest for a specified contract symbol.
 
 **Parameters:**
 
@@ -270,7 +271,7 @@ Returns the total open interest for a single contract. For querying open interes
 
 `GET /openApi/swap/v2/quote/ticker`
 
-Rate limit: 1/s per IP.
+Rate limit: 500/10s per IP.
 
 Returns 24-hour rolling window price statistics. Omit `symbol` to get all contracts.
 
@@ -307,7 +308,7 @@ Returns 24-hour rolling window price statistics. Omit `symbol` to get all contra
 
 `GET /openApi/swap/v2/quote/bookTicker`
 
-Rate limit: 1/s per IP.
+Rate limit: 500/10s per IP.
 
 Returns the best (top-of-book) bid and ask price and quantity. Omit `symbol` to get all contracts.
 
@@ -334,7 +335,7 @@ Returns the best (top-of-book) bid and ask price and quantity. Omit `symbol` to 
 
 `GET /openApi/swap/v1/market/historicalTrades`
 
-Rate limit: 1/s per IP.
+Rate limit: 500/10s per IP.
 
 Query historical transaction records for a trading pair.
 
@@ -345,8 +346,8 @@ Query historical transaction records for a trading pair.
 | `symbol` | string | Yes | Trading pair, e.g. `BTC-USDT` (required by backend) |
 | `timestamp` | int64 | Yes | Current Unix time in milliseconds; no signature required |
 | `recvWindow` | int64 | No | Request validity window in milliseconds |
-| `fromId` | int64 | No | Starting trade ID. Default returns most recent records |
-| `limit` | int | No | Number of results, default 500, max 1000 |
+| `fromId` | int64 | No | Starting trade ID (currently not effective; endpoint returns latest trades) |
+| `limit` | int | No | Number of results, default 500, max 1000 (returns up to latest 1000 records per request) |
 
 **Response `data` (array):**
 
@@ -424,7 +425,7 @@ The time fields are `openTime` and `closeTime`; this response does not contain `
 
 `GET /openApi/swap/v1/ticker/price`
 
-Rate limit: 1/s per IP.
+Rate limit: 500/10s per IP.
 
 Get the latest price for a symbol or all symbols.
 
@@ -448,7 +449,7 @@ Get the latest price for a symbol or all symbols.
 
 `GET /openApi/swap/v1/tradingRules`
 
-Rate limit: 5/s per UID.
+Rate limit: 5/10s per IP.
 
 Query trading rules and limits for a contract.
 
@@ -480,7 +481,7 @@ Query trading rules and limits for a contract.
 
 `GET /openApi/swap/v2/server/time`
 
-Rate limit: see [`references/rate-limits.md`](../references/rate-limits.md) for global policy (per-UID + per-IP throttling, 100410 backoff).
+Rate limit: 10/s per IP.
 
 Get the server timestamp.
 

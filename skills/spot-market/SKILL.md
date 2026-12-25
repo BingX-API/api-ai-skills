@@ -12,15 +12,25 @@ Public market data for BingX spot trading. No authentication required.
 | Endpoint | Method | Description | Required | Optional | Authentication |
 |----------|--------|-------------|----------|----------|----------------|
 | `/openApi/spot/v1/common/symbols` | GET | Spot trading symbol specifications | None | symbol | No |
-| `/openApi/spot/v1/market/depth` | GET | Order book bids & asks | symbol | limit | No |
-| `/openApi/spot/v2/market/depth` | GET | Aggregated order book (with precision) | symbol | limit, type | No |
-| `/openApi/spot/v1/market/trades` | GET | Recent public trades | symbol | limit | No |
-| `/openApi/spot/v2/market/kline` | GET | OHLCV candlestick data | symbol, interval | startTime, endTime, limit, isRawData, timeZone | No |
-| `/openApi/spot/v1/ticker/24hr` | GET | 24h price change statistics | None | symbol | No |
-| `/openApi/spot/v2/ticker/price` | GET | Latest price ticker | None | symbol | No |
-| `/openApi/spot/v1/ticker/bookTicker` | GET | Best bid/ask price & qty | None | symbol | No |
-| `/openApi/market/his/v1/kline` | GET | Historical kline data | symbol, interval | startTime, endTime, limit | No |
-| `/openApi/market/his/v1/trade` | GET | Historical trade lookup | symbol | limit, fromId | No |
+| `/openApi/spot/v1/market/depth` | GET | Order book depth (bids & asks) | symbol | limit | No |
+| `/openApi/spot/v2/quote/depth` | GET | Order book aggregation (with precision step) | symbol, type | limit | No |
+| `/openApi/spot/v2/quote/trades` | GET | Recent public trades list | symbol | limit | No |
+| `/openApi/spot/v2/quote/historicalTrades` | GET | Historical public trades | symbol | limit, fromId | No |
+| `/openApi/spot/v2/quote/klines` | GET | Kline / candlestick data | symbol, interval | startTime, endTime, timeZone, limit | No |
+| `/openApi/spot/v2/quote/historicalKlines` | GET | Historical K-line data (fixed UTC+8) | symbol, interval | startTime, endTime, limit | No |
+| `/openApi/spot/v2/quote/ticker` | GET | 24hr ticker price change statistics | None | symbol | No |
+| `/openApi/spot/v2/quote/price` | GET | Symbol latest price ticker | None | symbol | No |
+| `/openApi/spot/v2/quote/bookTicker` | GET | Symbol order book ticker (best bid/ask) | None | symbol | No |
+| `/openApi/spot/v2/market/depth` | GET | [Legacy] Aggregated order book (prefer `/openApi/spot/v2/quote/depth`) | symbol, type | limit | No |
+| `/openApi/spot/v1/market/trades` | GET | [Legacy] Recent public trades (prefer `/openApi/spot/v2/quote/trades`) | symbol | limit | No |
+| `/openApi/market/his/v1/trade` | GET | [Legacy] Historical trade lookup (prefer `/openApi/spot/v2/quote/historicalTrades`) | symbol | limit, fromId | No |
+| `/openApi/spot/v2/market/kline` | GET | [Legacy] OHLCV candlestick data (prefer `/openApi/spot/v2/quote/klines`) | symbol, interval | startTime, endTime, limit, isRawData, timeZone | No |
+| `/openApi/market/his/v1/kline` | GET | [Legacy] Historical kline data (prefer `/openApi/spot/v2/quote/historicalKlines`) | symbol, interval | startTime, endTime, limit | No |
+| `/openApi/spot/v1/ticker/24hr` | GET | [Legacy] 24h price change statistics (prefer `/openApi/spot/v2/quote/ticker`) | None | symbol | No |
+| `/openApi/spot/v2/ticker/price` | GET | [Legacy] Latest price ticker (prefer `/openApi/spot/v2/quote/price`) | None | symbol | No |
+| `/openApi/spot/v1/ticker/bookTicker` | GET | [Legacy] Best bid/ask price & volume (prefer `/openApi/spot/v2/quote/bookTicker`) | None | symbol | No |
+
+> **Endpoint Routing Rule:** Always use the official `/openApi/spot/v2/quote/*` endpoints (together with `/openApi/spot/v1/common/symbols` and `/openApi/spot/v1/market/depth`) for new integrations and generated code. The `[Legacy]` `/openApi/spot/v1|v2/market|ticker/*` and `/openApi/market/his/v1/*` routes are historical endpoints retained for backward compatibility.
 
 ---
 
@@ -28,7 +38,7 @@ Public market data for BingX spot trading. No authentication required.
 
 ### Common Parameters
 
-* **symbol**: Trading pair in `BASE-USDT` format (e.g., `BTC-USDT`, `ETH-USDT`, `SOL-USDT`). Note: the order book aggregation endpoint (`/openApi/spot/v2/market/depth`) uses underscore format `BTC_USDT`.
+* **symbol**: Trading pair in uppercase hyphenated `BASE-QUOTE` format (e.g., `BTC-USDT`, `ETH-USDT`, `SOL-USDT`). All current endpoints — including `/openApi/spot/v2/quote/depth` — use hyphenated `BTC-USDT` format.
 * **limit**: Number of results to return. Default and max vary per endpoint.
 * **startTime**: Start timestamp in milliseconds (e.g., `1735693200000`)
 * **endTime**: End timestamp in milliseconds (e.g., `1735779600000`)
@@ -41,7 +51,7 @@ Public market data for BingX spot trading. No authentication required.
 
 ### Parameter Validation Rules
 
-* **symbol**: Must match `^[A-Z0-9]+-[A-Z]+$` (e.g., `BTC-USDT`); depth endpoint uses `BTC_USDT` (underscore)
+* **symbol**: Must match `^[A-Z0-9]+-[A-Z0-9]+$` in uppercase hyphenated format (e.g., `BTC-USDT`)
 * **limit**: Positive integer; default and max vary per endpoint
 * **startTime** / **endTime**: Unix timestamps in milliseconds; `endTime` must be ≥ `startTime`
 * **interval**: Must exactly match one of the enum values above
@@ -110,7 +120,7 @@ async function fetchSpotMarket(
 **24h ticker for BTC-USDT:**
 
 ```typescript
-const ticker = await fetchSpotMarket("/openApi/spot/v1/ticker/24hr", {
+const ticker = await fetchSpotMarket("/openApi/spot/v2/quote/ticker", {
   symbol: "BTC-USDT",
 });
 // ticker[0].lastPrice, ticker[0].priceChangePercent, ticker[0].volume
@@ -119,26 +129,31 @@ const ticker = await fetchSpotMarket("/openApi/spot/v1/ticker/24hr", {
 **Latest price:**
 
 ```typescript
-const price = await fetchSpotMarket("/openApi/spot/v2/ticker/price", {
+const price = await fetchSpotMarket("/openApi/spot/v2/quote/price", {
   symbol: "BTC-USDT",
 });
 // price[0].symbol, price[0].timestamp, price[0].price (omit symbol to return all pairs)
 ```
 
-**Order book depth (top 20 levels):**
+**Order book depth (top 20 levels) & aggregated depth:**
 
 ```typescript
 const depth = await fetchSpotMarket("/openApi/spot/v1/market/depth", {
   symbol: "BTC-USDT",
   limit: 20,
 });
-// depth.bids: [price, qty][], depth.asks: [price, qty][]
+const aggDepth = await fetchSpotMarket("/openApi/spot/v2/quote/depth", {
+  symbol: "BTC-USDT",
+  limit: 20,
+  type: "step0",
+});
+// depth.bids / aggDepth.bids: [price, qty][], asks: [price, qty][]
 ```
 
 **1-hour klines (last 100 candles):**
 
 ```typescript
-const klines = await fetchSpotMarket("/openApi/spot/v2/market/kline", {
+const klines = await fetchSpotMarket("/openApi/spot/v2/quote/klines", {
   symbol: "BTC-USDT",
   interval: "1h",
   limit: 100,
@@ -149,16 +164,16 @@ const klines = await fetchSpotMarket("/openApi/spot/v2/market/kline", {
 **Best bid/ask price:**
 
 ```typescript
-const bookTicker = await fetchSpotMarket("/openApi/spot/v1/ticker/bookTicker", {
+const bookTicker = await fetchSpotMarket("/openApi/spot/v2/quote/bookTicker", {
   symbol: "BTC-USDT",
 });
-// bookTicker[0].bidPrice, bookTicker[0].askPrice
+// bookTicker[0].bidPrice, bookTicker[0].bidQty, bookTicker[0].askPrice, bookTicker[0].askQty
 ```
 
 **Recent trades:**
 
 ```typescript
-const trades = await fetchSpotMarket("/openApi/spot/v1/market/trades", {
+const trades = await fetchSpotMarket("/openApi/spot/v2/quote/trades", {
   symbol: "BTC-USDT",
   limit: 50,
 });
@@ -182,15 +197,15 @@ spot-market provides public read-only market data. No authentication required, *
 When the user's request is vague (e.g. "check spot market" or "look at BTC price"), first identify what type of data they want to query:
 
 > Please select the market data type:
-> - Price / 24h change — ticker/24hr
-> - Latest trade price — ticker/price
-> - Best bid/ask price (top of book) — bookTicker
-> - Order book depth — depth
-> - K-lines / Candlesticks — kline
-> - Recent trades — trades
-> - Historical K-lines — historical kline
-> - Historical trades — historical trades
-> - Trading pair specification list — symbols
+> - Price / 24h change — `quote/ticker`
+> - Latest trade price — `quote/price`
+> - Best bid/ask price (top of book) — `quote/bookTicker`
+> - Order book depth / aggregated depth — `market/depth` or `quote/depth`
+> - K-lines / Candlesticks — `quote/klines`
+> - Recent trades — `quote/trades`
+> - Historical K-lines — `quote/historicalKlines`
+> - Historical trades — `quote/historicalTrades`
+> - Trading pair specification list — `common/symbols`
 
 ### When symbol is missing
 
@@ -224,4 +239,4 @@ If the trading pair can be inferred from context (e.g. "BTC market today" or "Et
 
 ### Endpoints where symbol is optional
 
-`symbol` is optional for `ticker/24hr`, `ticker/price`, `ticker/bookTicker`, and `common/symbols` (omitting `symbol` returns all trading pairs). If the user does not specify a trading pair for these endpoints, query all pairs and inform the user; if a trading pair is specified, query only that pair.
+`symbol` is optional for `quote/ticker`, `quote/price`, `quote/bookTicker`, and `common/symbols` (as well as legacy `ticker/24hr`, `ticker/price`, and `ticker/bookTicker` — omitting `symbol` returns all trading pairs). If the user does not specify a trading pair for these endpoints, query all pairs and inform the user; if a trading pair is specified, query only that pair.

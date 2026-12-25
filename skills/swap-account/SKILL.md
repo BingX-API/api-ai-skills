@@ -1,6 +1,6 @@
 ---
 name: bingx-swap-account
-description: Query BingX perpetual swap account data including balance, positions, commission rates, and fund flow history. Use when the user asks about BingX account balance, margin info, current positions, PnL, liquidation price, fee rates, or income/fund flow records.
+description: Query BingX perpetual swap account data, position share cards/images, and authenticated trading analytics (chart symbols, open interest history, long/short ratio history, liquidation heatmap, liquidation levels, and liquidation statistics). Use when the user asks about BingX account balance, margin info, current positions, PnL, liquidation price, fee rates, income/fund flow records, position share templates/images, open interest history, long/short ratio history, or liquidation heatmaps/levels/statistics.
 ---
 
 # BingX Swap Account
@@ -20,6 +20,15 @@ Authenticated read-only endpoints for BingX perpetual futures account data. All 
 | `/openApi/swap/v2/user/commissionRate` | GET | User taker/maker fee rates | Yes |
 | `/openApi/swap/v2/user/income` | GET | Fund flow history (PnL, funding fees, trading fees, etc.) | Yes |
 | `/openApi/swap/v2/user/income/export` | GET | Export fund flow as Excel file | Yes |
+| `/openApi/swap/v1/user/positionShareTemplates` | GET | Query position share background templates | Yes |
+| `/openApi/swap/v1/user/positionShareData` | GET | Query position share card data (open or past-90d closed) | Yes |
+| `/openApi/swap/v1/user/positionShareImage` | GET | Generate position share PNG image stream | Yes |
+| `/openApi/swap/v1/quote/chartSymbols` | GET | Query symbols supporting trading analytics charts | Yes |
+| `/openApi/swap/v1/openInterest/history` | GET | Query historical open interest time series and changes | Yes |
+| `/openApi/swap/v1/longShortRatio/history` | GET | Query historical long/short ratio series (`ACCOUNT`/`USER`/`POSITION`) | Yes |
+| `/openApi/swap/v1/liquidation/heatmap` | GET | Query liquidation model intensity heatmap and candles | Yes |
+| `/openApi/swap/v1/liquidation/levels` | GET | Query current liquidation model intensity by price level | Yes |
+| `/openApi/swap/v1/liquidation/statistics` | GET | Query historical long/short liquidation amount statistics | Yes |
 
 ---
 
@@ -32,6 +41,13 @@ Authenticated read-only endpoints for BingX perpetual futures account data. All 
 * **recvWindow**: Request validity window in milliseconds (optional, max 60000).
 * **startTime** / **endTime**: Time range filters in milliseconds (used by income endpoints).
 * **limit**: Number of results to return (used by income endpoints; default 100, max 1000).
+* **positionId**: Position ID (`int64`, positive integer) required by `positionShareData` and `positionShareImage` (supports open positions and full-close positions from the past 90 days).
+* **profitStatus**: Optional template filter (`PROFIT` or `LOSS`) for `positionShareTemplates`.
+* **templateId**: Optional official background template ID (`^[A-Za-z0-9_-]{1,64}$`) for `positionShareData` and `positionShareImage`.
+* **interval**: Required time-range window for trading analytics history/heatmap endpoints:
+  - `openInterest/history` & `liquidation/statistics`: `1h` | `4h` | `12h` | `1d` | `1w` | `1M` | `3M` | `1y`
+  - `longShortRatio/history` & `liquidation/heatmap`: `12h` | `1d` | `1w` | `1M` | `3M` | `1y`
+* **ratioType**: Optional series filter (`ACCOUNT`, `USER`, or `POSITION`) for `longShortRatio/history` (omit for all three series).
 
 ### incomeType Enum (for income endpoints)
 
@@ -53,6 +69,10 @@ Authenticated read-only endpoints for BingX perpetual futures account data. All 
 * **incomeType**: When provided, must exactly match one of the enum values above
 * **startTime** / **endTime**: Unix timestamps in milliseconds; `endTime` must be ≥ `startTime`
 * **limit**: Positive integer, 1–1000; default 100
+* **positionId**: Positive integer (`int64`) when querying `positionShareData` or `positionShareImage`
+* **templateId**: When provided, must match `^[A-Za-z0-9_-]{1,64}$`
+* **interval**: Must match the endpoint's allowed enum (`1h`, `4h`, `12h`, `1d`, `1w`, `1M`, `3M`, `1y` for `openInterest/history` and `liquidation/statistics`; `12h`, `1d`, `1w`, `1M`, `3M`, `1y` for `longShortRatio/history` and `liquidation/heatmap`)
+* **ratioType**: When provided on `longShortRatio/history`, must be `ACCOUNT`, `USER`, or `POSITION`
 * **recvWindow**: Integer, 1–5000 ms (see [Replay Protection](../references/authentication.md#replay-protection))
 * **timestamp**: Unix time in milliseconds; must be within `recvWindow` of server time
 
@@ -207,6 +227,32 @@ const income = await fetchSigned("prod-live", API_KEY, SECRET, "GET",
 );
 ```
 
+**Query position share card data:**
+
+```typescript
+const share = await fetchSigned("prod-live", API_KEY, SECRET, "GET",
+  "/openApi/swap/v1/user/positionShareData", {
+    symbol: "BTC-USDT",
+    positionId: "1800000000000000101",
+  }
+);
+// share.pnlAmountFormatted, share.pnlRateFormatted, share.materialUrl
+```
+
+**Query authenticated trading analytics (open interest & long/short ratio history):**
+
+```typescript
+const supported = await fetchSigned("prod-live", API_KEY, SECRET, "GET",
+  "/openApi/swap/v1/quote/chartSymbols", { symbol: "BTC-USDT" }
+);
+const oiHistory = await fetchSigned("prod-live", API_KEY, SECRET, "GET",
+  "/openApi/swap/v1/openInterest/history", { symbol: "BTC-USDT", interval: "1d" }
+);
+const lsrHistory = await fetchSigned("prod-live", API_KEY, SECRET, "GET",
+  "/openApi/swap/v1/longShortRatio/history", { symbol: "BTC-USDT", interval: "1d", ratioType: "ACCOUNT" }
+);
+```
+
 ## Additional Resources
 
 For complete parameter descriptions and full response schemas, see [api-reference.md](api-reference.md).
@@ -231,6 +277,8 @@ If the user's intent is unclear, present options:
 > - Commission rate — commissionRate
 > - Fund flow (PnL / funding fee / trading fee / etc.) — income
 > - Export fund flow (Excel) — income/export
+> - Position share templates / card data / PNG image — positionShareTemplates, positionShareData, positionShareImage
+> - Trading analytics charts (chart symbols, OI history, long/short ratio history, liquidation heatmap/levels/statistics)
 
 ### Step 2 — Collect symbol (if relevant)
 

@@ -8,7 +8,7 @@
 - Server sends `Ping`; client must reply `Pong` to keep connection alive
 - **No channel subscription needed** — all events are pushed automatically after connecting with listenKey
 - Listen Key valid for 1 hour; extend every 30 minutes via PUT REST API
-- Maximum **240** concurrent WebSocket connections per IP
+- Maximum **600** concurrent WebSocket connections per IP
 
 ---
 
@@ -31,7 +31,7 @@ Rate limit: 2/s per UID
 
 ```json
 {
-  "listenKey": "a8ea75681542e66f1a50a1616dd06ed77dab61baa0c296bca03a9b13ee5f2dd7"
+  "listenKey": "demo_listen_key_000000000000000000000000000000000000000000000000"
 }
 ```
 
@@ -39,7 +39,7 @@ Rate limit: 2/s per UID
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `listenKey` | string | Listen Key for WebSocket authentication |
+| `listenKey` | string | Listen Key for WebSocket authentication (valid for 60 minutes; pass `X-BX-APIKEY` header only, no `timestamp` or HMAC `signature` required; HTTP `200` success, `204` missing `X-BX-APIKEY`, `404` invalid API Key) |
 
 ### Extend Listen Key Validity
 
@@ -55,7 +55,7 @@ Extends validity to 60 minutes from this call. Recommended: call every 30 minute
 |-----------|------|----------|-------------|
 | listenKey | string | Yes | The listen key to extend |
 
-**Response `data`:** Standard `{ code, msg }` envelope with empty `data`. HTTP status codes: `200` Success, `204` No request parameters, `404` listenKey does not exist.
+**Response `data`:** Empty HTTP body (no HMAC `signature` required). HTTP status codes: `200` Success, `204` Missing `listenKey` parameter, `404` `listenKey` expired or does not exist.
 
 ### Delete Listen Key
 
@@ -69,7 +69,7 @@ Rate limit: 2/s per UID
 |-----------|------|----------|-------------|
 | listenKey | string | Yes | The listen key to delete |
 
-**Response `data`:** Standard `{ code, msg }` envelope with empty `data`. HTTP status codes: `200` Success, `204` No request parameters, `404` listenKey does not exist.
+**Response `data`:** Empty HTTP body (no HMAC `signature` required). HTTP status codes: `200` Success, `404` Missing or non-existent `listenKey`.
 
 ---
 
