@@ -19,6 +19,8 @@
 
 Rate limit: 10/s per UID.
 
+> **Pre-Order Trading Rules Checklist:** Before placing orders, query the contract specs endpoint (`/openApi/swap/v2/quote/contracts` — precision, `tradeMinQuantity`, `tradeMinUSDT`, status), the trading rules endpoint (`/openApi/swap/v1/tradingRules` — `minSizeCoin`, `minSizeUsd`, `maxNumOrder`, price protection bounds, `marketRatio`), and the leverage endpoint (`/openApi/swap/v2/trade/leverage` — `maxLongLeverage`/`maxShortLeverage`, `maxPositionLongVal`/`maxPositionShortVal`, `availableLongVal`/`availableShortVal`) to avoid limit rejections (`101400`, `101487`, `101209`, `101429`, `112414`).
+
 **Open order count (USDT-M):** The current limit is 200 orders, including `STOP_MARKET` and `TAKE_PROFIT_MARKET`. Query the corresponding contract's `maxNumOrder` (string) in [Trading Rules](../swap-market/api-reference.md#13-trading-rules) for the current limit. This is an order count, not the asset amount in `quantity`, and must not be interpreted as "20 TP/SL settings".
 
 Do not assume a separate allowance of 200 for each side, position, or TP/SL order type. This API rule does not establish that frontend TP/SL setting limits have changed, and must not be applied to Coin-M contracts.
@@ -142,6 +144,8 @@ Parameters are identical to the Place Order endpoint. No actual trade is execute
 `POST /openApi/swap/v2/trade/batchOrders`
 
 Rate limit: 5/s per UID.
+
+> **Pre-Order Trading Rules Checklist:** Before submitting batch orders, query `/openApi/swap/v2/quote/contracts`, `/openApi/swap/v1/tradingRules`, and `/openApi/swap/v2/trade/leverage` to verify precision, minimum order size, `maxNumOrder`, price protection bounds, and leverage/position limits per symbol (avoiding `101400`, `101487`, `101209`, `101429`, `112414`).
 
 **Parameters:**
 

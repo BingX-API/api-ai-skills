@@ -82,7 +82,7 @@ Rate limit: 5/s per UID.
 |-----------|------|----------|-------------|
 | symbol | string | Yes | Trading pair |
 | orderId | long | No | Order ID (provide either `orderId` or `clientOrderId`) |
-| clientOrderId | string | No | Custom order ID (1–40 chars). Provide either `orderId` or `clientOrderId` |
+| clientOrderId | string | No | Custom order ID (1–40 chars). Provide either `orderId` or `clientOrderId`. **Only supported within 2 hours of order creation**; use `orderId` to cancel orders older than 2 hours |
 | cancelRestrictions | string | No | Restrict cancellation by status: `NEW` / `PENDING` / `PARTIALLY_FILLED` |
 
 **Response `data`:**
@@ -182,7 +182,7 @@ Rate limit: 2/s per UID.
 | price | float64 | No | New order price |
 | stopPrice | string | Conditional | Trigger price; required for `TAKE_STOP_LIMIT`, `TAKE_STOP_MARKET`, `TRIGGER_LIMIT`, `TRIGGER_MARKET` order types |
 | newClientOrderId | string | No | Custom order ID for the new order (1–40 chars: letters, digits, `_`) |
-| cancelClientOrderId | string | No | User-defined client order ID of the order to cancel (1–40 chars) |
+| cancelClientOrderId | string | No | User-defined client order ID of the order to cancel (1–40 chars). **Only supported within 2 hours of order creation**; pass `cancelOrderId` for orders older than 2 hours |
 | cancelReplaceMode | string | Yes | `STOP_ON_FAILURE` (abort new order if cancel fails) or `ALLOW_FAILURE` (place new order even if cancel fails) |
 
 **Response `data`:**
@@ -202,13 +202,15 @@ Rate limit: 2/s per UID.
 
 Rate limit: 10/s per UID.
 
+> **Important (`clientOrderId` 2-Hour Window):** Querying by `clientOrderId` is only supported within **2 hours** of order creation. Requests using `clientOrderId` after 2 hours fail with error code **`100400`** (`Query by clientOrderId is only supported within 2 hours of order creation; please query by orderId instead.`). Always persist the system-generated `orderId` returned on order placement and query by `orderId` (or the order history endpoint `/openApi/spot/v1/trade/historyOrders`) beyond 2 hours.
+
 **Request Parameters:**
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | symbol | string | Yes | Trading pair |
-| orderId | long | No | Order ID (provide either `orderId` or `clientOrderId`) |
-| clientOrderId | string | No | Custom order ID (1–40 chars). Provide either `orderId` or `clientOrderId` |
+| orderId | long | No | System order ID (provide either `orderId` or `clientOrderId`; required instead of `clientOrderId` for orders older than 2 hours) |
+| clientOrderId | string | No | Custom order ID (1–40 chars). Provide either `orderId` or `clientOrderId`. **Only supported within 2 hours of order creation** (returns `100400` beyond 2 hours; use `orderId` after 2 hours) |
 
 **Response `data`:**
 

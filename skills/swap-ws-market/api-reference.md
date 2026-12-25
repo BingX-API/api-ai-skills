@@ -352,9 +352,10 @@ Example: `BTC-USDT@markPrice`
 | Field | Description |
 |-------|-------------|
 | dataType | `BTC-USDT@markPrice` |
+| data.e | Event type (`markPriceUpdate`) |
+| data.E | Event time (Unix timestamp in ms) |
 | data.s | Symbol |
 | data.p | Mark price |
-| data.T | Timestamp (ms) |
 
 ---
 

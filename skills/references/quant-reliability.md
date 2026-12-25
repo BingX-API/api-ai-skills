@@ -10,6 +10,7 @@ Synced with the official BingX OpenAPI Cookbook (`/docs/cookbook-quant-reliabili
 - USDT-M perpetual endpoints automatically normalize `clientOrderId` to **lowercase** for storage and responses.
 - Within a single `POST /openApi/swap/v2/trade/batchOrders` call, every order item must carry a distinct `clientOrderId`.
 - Recommended format: `<strategy>_<epoch_ms>_<seq>` (for example, `s1_1734400000123_01`).
+- **Spot 2-hour query window**: On Spot (`GET /openApi/spot/v1/trade/query`), querying by `clientOrderId` is only supported within **2 hours** of order creation (requests beyond 2 hours return error code `100400`). Always persist the exchange-assigned `orderId` returned on order placement and query by `orderId` (or `GET /openApi/spot/v1/trade/historyOrders`) beyond 2 hours.
 
 ---
 

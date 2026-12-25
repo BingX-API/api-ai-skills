@@ -32,16 +32,19 @@ The following method/path pairs could not be matched exactly to the checked docu
 
 Where no documented UID rate remains, the annotation explicitly says that the rate is not verified. Do not invent a numeric replacement.
 
-## Temporary Block Penalty (`100410`)
+## Two Scenarios of Error Code `100410`
+
+Not every `100410` error requires waiting 300 seconds — always inspect `msg` and the HTTP `Retry-After` header:
 
 - **Rate-limit windows**: UID-scoped signed endpoints are counted on a **1-second** window; IP-scoped endpoints are counted on a **10-second** window.
-- **Fixed 300-second (5-minute) penalty**: Exceeding an endpoint's rate limit **once** within the window immediately writes a **300-second (5-minute)** temporary block for that endpoint (both UID-scoped and IP-scoped limits use the same 300s duration), returning business code `100410`.
+- **Scenario 1 — Instant Endpoint Throttling (No unblock timestamp)**: Short-term burst or concurrent traffic hitting endpoint-level instant throttling returns `{"code": 100410, "msg": "Too many requests, please retry later"}` (no unblock timestamp in `msg`). This is **not** a 300-second temporary ban — do not wait 300 seconds; reduce request concurrency and retry using **exponential backoff with jitter** (e.g., `200ms → 500ms → 1s → 2s`).
+- **Scenario 2 — IP / UID Rate-Limit Temporary Block (With unblock timestamp)**: Exceeding window quotas and triggering a per-endpoint temporary block (up to **300 seconds / 5 minutes**) returns the HTTP `Retry-After` header (remaining seconds) along with an explicit unblock timestamp and countdown in `msg` (`Rate limit exceeded. Please retry after <unblockAtMs> (in <seconds>s).`). Stop polling that endpoint immediately and retry only after the specified unblock time.
 - **Per-endpoint isolation**: Blocks are isolated per endpoint. Other endpoints under the same UID or IP remain unaffected.
-- **Non-extending countdown**: Continuing to send requests during the 300-second cooldown **does not reset or extend** the penalty timer; the API keeps returning the remaining countdown. Clients must still pause immediately until unblocked to avoid network firewall protection (HTTP `418` / `403`).
+- **Non-extending countdown**: Continuing to send requests during a 300-second cooldown **does not reset or extend** the penalty timer; the API keeps returning the remaining countdown. Clients must still pause immediately until unblocked to avoid network firewall protection (HTTP `418` / `403`).
 - **Response headers**:
   - `X-RateLimit-Requests-Remain`: remaining requests in the current window.
   - `X-RateLimit-Requests-Expire`: remaining time until the current window expires (milliseconds, `ms`).
-  - `Retry-After`: remaining temporary block duration (seconds, `s`) when `100410` is active.
+  - `Retry-After`: remaining temporary block duration (seconds, `s`) during a `100410` temporary block.
 
 ## Continuous-Error Circuit Breaker (`109429`)
 
@@ -50,11 +53,31 @@ Where no documented UID rate remains, the annotation explicitly says that the ra
 - **Normal traffic unaffected**: Occasional errors or normal calls interspersed with successful responses will not trigger `109429`.
 - **Recovery**: Inspect the underlying error code and unblock timestamp (`can retry after time: <ms>`) in `msg`, stop retrying immediately, fix the root cause (e.g. filter paused/delisted symbols or fix invalid parameters), and resume only after the unblock timestamp.
 
+## Order Cancellation Rate Limit (Spot & USDT-M Perpetual)
+
+In addition to request-frequency rate limits (`100410`), BingX enforces rolling **1-hour** order cancellation rate limits on both **Spot API** and **USDT-M Perpetual Futures API** (official announcement: `https://bingx.com/en/support/articles/39958644800537`):
+
+- **Scope (Account-Level, NOT Per-Symbol)**: Counted and enforced **per account UID** across **all trading pairs** within each product line — **not per individual symbol** (Spot and USDT-M Perpetual are tracked independently of each other). Once triggered, the 10-minute restriction applies across all symbols under that account for the affected product line and order category.
+- **Formula**: `Order Cancellation Rate = Number of Canceled Orders / Total Historical Completed Orders (Filled + Canceled)` across all symbols under the account over the past 1 hour.
+- **Trigger thresholds** (both the 1-hour order count threshold AND cancellation rate `>= 99%` must be met):
+
+| Order Type | Window | 1-Hour Order Count Threshold | Cancellation Rate Trigger | Restriction (10 Minutes) |
+|---|---|---|---|---|
+| **All Orders** | Past 1 hour | `>= 2,000` | `>= 99%` | Restricts all buy / open / add orders |
+| **Limit** | Past 1 hour | `>= 500` | `>= 99%` | Restricts Limit buy / open / add orders |
+| **Post Only (Maker)** | Past 1 hour | `>= 500` | `>= 99%` | Restricts Post Only buy / open / add orders |
+| **IOC** | Past 1 hour | `>= 500` | `>= 99%` | Restricts IOC buy / open / add orders |
+| **FOK** | Past 1 hour | `>= 500` | `>= 99%` | Restricts FOK buy / open / add orders |
+
+- **Restriction & auto-recovery**: Once triggered, buying (Spot) or opening/adding positions (USDT-M Perpetual) for the affected order category is automatically restricted for **10 minutes** and lifted automatically once expired. Selling (Spot) and reducing/closing positions (Perpetual) remain unaffected.
+- **Error codes**: Spot API returns `code: 100400` and USDT-M Perpetual API returns `code: 109400` with a reference to `https://bingx.com/en/support/articles/39958644800537` in `msg`.
+- **Client guidance**: Auto-canceled `PostOnly`, `IOC`, and `FOK` orders count toward cancellation rate statistics. Pause new buy/open orders for the restricted category for 10 minutes instead of tight-loop retrying (continuous identical failures can also trigger `109429`), and tune quoting logic to improve fill ratios. Always refer to `https://bingx.com/en/support/articles/39958644800537` for the latest official thresholds.
+
 ## Client Behavior
 
 - Respect documented UID limits and any independently confirmed API limits.
 - Do not configure IP token buckets from documentation group identifiers.
-- On a `100410` rate-limit temporary block (fixed **300s / 5-minute** per-endpoint block; non-extending countdown), honor the standard HTTP `Retry-After` response header (seconds) and the unblock timestamp/countdown in `msg` (`Rate limit exceeded. Please retry after <unblockAtMs> (in <seconds>s).`); on a `109429` error-burst block, back off until `can retry after time: <ms>` in `msg`. Otherwise use bounded exponential backoff with jitter.
+- On `100410`, inspect `msg` and `Retry-After` first: if `msg` is `Too many requests, please retry later` (no unblock timestamp), reduce concurrency and retry with bounded exponential backoff with jitter; if `msg` carries `Rate limit exceeded. Please retry after <unblockAtMs> (in <seconds>s).` or `Retry-After` is present, wait until the specified unblock time before retrying. On a `109429` error-burst block, back off until `can retry after time: <ms>` in `msg`. Otherwise use bounded exponential backoff with jitter.
 - Do not blindly retry order placement or other writes after an ambiguous response; reconcile order state first.
 - Keep REST endpoint policies separate from WebSocket connection and subscription policies. REST group identifiers do not specify WebSocket frame rates.
 

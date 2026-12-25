@@ -1,6 +1,6 @@
 ---
 name: bingx-faq
-description: BingX OpenAPI FAQ, troubleshooting, error code lookup, rate limit rules, and official documentation route finder. Use when the user asks a general BingX OpenAPI question, encounters an error code (e.g. 100400, 100410, 100413, 109400, 109425, 109429, 109500), asks about signature/timestamp/recvWindow, UID vs shortUid/userId differences, rate limits, WebSocket heartbeat/ordering/GZIP rules, API Key permissions, or wants the official documentation page URL/route for any guide or endpoint.
+description: BingX OpenAPI FAQ, troubleshooting, error code lookup, rate limit rules, VST demo trading differences, and official documentation route finder. Use when the user asks a general BingX OpenAPI question, asks about VST simulated trading setup or live-vs-demo differences (shared API Key, Perpetual vs Standard demo balances, assetMode 404, uid vs userId), encounters an error code (e.g. 100400, 100410, 100413, 109400, 109425, 109429, 109500), asks about signature/timestamp/recvWindow, UID vs shortUid/userId differences, rate limits, WebSocket heartbeat/ordering/GZIP rules, API Key permissions, or wants the official documentation page URL/route for any guide or endpoint.
 ---
 
 # BingX OpenAPI FAQ & Troubleshooting
@@ -17,9 +17,9 @@ Always consult the matching shared reference file before answering — never gue
 
 | Topic | Reference File | What It Covers |
 |-------|----------------|----------------|
-| **Frequently Asked Questions (45+ Q&As)** | [`references/faq.md`](../references/faq.md) | Official synced FAQ: UID vs `userId`/`shortUid`, income empty results & `[startTime, endTime)` semantics, `109429` vs `100410`, OCO/TP/SL rules, WS `@kline` close & backfill, internal transfer, Broker application, and more |
+| **Frequently Asked Questions (45+ Q&As)** | [`references/faq.md`](../references/faq.md) | Official synced FAQ: VST demo trading guide & live-vs-demo differences, UID vs `userId`/`shortUid`, income empty results & `[startTime, endTime)` semantics, `109429` vs `100410`, order cancellation rate limits, OCO/TP/SL rules, WS `@kline` close & backfill, internal transfer, Broker application, and more |
 | **Error Codes & Recovery** | [`references/error-codes.md`](../references/error-codes.md) | Common API, auth, signature, timestamp, rate-limit, circuit-breaker (`109429`), and product-specific business error codes with actionable remediation |
-| **Rate Limits & Backoff** | [`references/rate-limits.md`](../references/rate-limits.md) | Per-UID and per-IP rate limits, `100410` temporary ban & `Retry-After` handling, `109429` repeated-error circuit breaker |
+| **Rate Limits & Backoff** | [`references/rate-limits.md`](../references/rate-limits.md) | Per-UID and per-IP rate limits, `100410` temporary ban & `Retry-After` handling, `109429` repeated-error circuit breaker, and Spot / USDT-M Perpetual 1-hour order cancellation rate limits |
 | **Official Documentation Routes** | [`references/docs-routes.md`](../references/docs-routes.md) | Exact `https://developers.bingx.com/api-docs/{lang}?view=...&id=<docId>` links for all guides, FAQs, Broker portal, AI Skills hub, and 297+ public endpoints |
 | **Authentication & Signing** | [`references/authentication.md`](../references/authentication.md) | HMAC SHA256 canonical query signing, URL encoding, `timestamp`/`recvWindow` replay protection, JSON string parameter serialization |
 | **WebSocket Rules** | [`references/websocket.md`](../references/websocket.md) | GZIP decompression, `Ping`/`Pong` heartbeat keepalive, ListenKey lifecycle (1h TTL, extend every 30m), connection/topic limits, ordering |
@@ -173,7 +173,7 @@ For full diagnostic endpoint schemas and rate limits, see [api-reference.md](api
 
 ### Step 1 — Route the Question to the Right Reference
 
-1. **FAQ / behavioral questions** (e.g., UID vs `userId` vs `shortUid`, empty `income` result, K-line close detection, internal transfer, Broker eligibility, Webhook availability):
+1. **FAQ / behavioral questions** (e.g., VST demo trading setup & live-vs-demo differences, UID vs `userId` vs `shortUid`, empty `income` result, K-line close detection, internal transfer, Broker eligibility, Webhook availability):
    - Read [`references/faq.md`](../references/faq.md) first and answer with exact documented facts.
 2. **Error code / troubleshooting** (e.g., `100001`, `100400`, `100410`, `100413`, `109400`, `109425`, `109429`, `109500`, `110206`):
    - Look up the code in [`references/error-codes.md`](../references/error-codes.md) and [`references/rate-limits.md`](../references/rate-limits.md).

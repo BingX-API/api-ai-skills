@@ -2,6 +2,100 @@
 
 Synced with the official BingX OpenAPI FAQ (`/docs/sign-auth/sign-faq`), sorted by most recently updated first.
 
+## What is the complete VST Demo Trading integration guide and live-vs-demo difference checklist?
+
+_Updated: 2026-12-25_
+
+To test USDT-M Perpetual strategies with zero capital risk on BingX VST Demo Trading, follow this consolidated integration guide and live-vs-demo difference checklist:
+
+1. **Dedicated REST & WebSocket Endpoints**:
+   - **REST Base URL**: `https://open-api-vst.bingx.com` (read-only `GET` network-failure fallback: `https://open-api-vst.bingx.pro`).
+   - **WebSocket URL**: Public market stream `wss://vst-open-api-ws.bingx.com/swap-market`; private account stream `wss://vst-open-api-ws.bingx.com/swap-market?listenKey=<key>`. Generate and extend (every 30 min) VST ListenKeys against `https://open-api-vst.bingx.com/openApi/user/auth/userDataStream` — never mix live ListenKeys or live WebSocket hosts with VST.
+2. **Shared API Keys & No VST-Only Permission Toggle**:
+   - VST shares the same API Keys and permission switches as production live trading (there is **no** separate switch to enable Futures trading for VST only). New keys default to **Read-only**; enable **Read + Perpetual Futures** permissions for VST trading (Spot, Transfer, and Withdraw permissions are not required).
+   - Which environment receives an order is determined strictly by the Base URL. To prevent test scripts from accidentally placing live orders, create a **dedicated sub-account API Key** for testing and bind strict egress IP whitelists.
+3. **Perpetual Demo vs. Standard Futures Demo Account Separation**:
+   - **Standard Futures Demo** and **Perpetual Futures Demo** maintain **separate** demo account balances, order books, and positions (they do not directly share available margin).
+   - VST Open API (`https://open-api-vst.bingx.com`) operates exclusively on the **USDT-M Perpetual Futures Demo account** (pass `currency=VST` or omit when querying balance/positions/orders). You can transfer VST between Standard and Perpetual demo accounts inside the BingX Web/App UI, or call `POST /openApi/swap/v2/trade/getVst` on VST to claim additional demo funds when balance runs low.
+4. **`data.uid` vs. VST Balance `userId` Difference Is Expected**:
+   - `GET /openApi/account/v1/uid` returns `data.uid` (your short display UID, matching the profile UI and `balance.shortUid`), whereas `userId` in `GET /openApi/swap/v3/user/balance` is the long-format unique account ID. Always verify account ownership using `String(data.uid) === balance.shortUid`.
+5. **Endpoint & Behavior Differences from Live Production**:
+   - **Live-only endpoints (not supported on VST)**: Multi-Assets Mode endpoints (`GET/POST /openApi/swap/v1/trade/assetMode`, `GET /openApi/swap/v1/user/marginAssets`, `GET /openApi/swap/v1/trade/multiAssetsRules`) and `POST /openApi/swap/v2/trade/cancelAllAfter` are production-only. Calling `assetMode` on VST returns **HTTP `404`** regardless of key permissions (and Hedge Mode / `dualSidePosition` is separate from Multi-Assets Mode).
+   - **Root JSON permission response**: On HTTP 200, `GET /openApi/v1/account/apiPermissions` and `GET /openApi/v1/account/apiRestrictions` return the permission object directly at the JSON root without a `{code, msg, data}` wrapper — do not assert `code === 0`.
+   - **K-line history & tradable contracts**: On VST, `1m` K-lines cover the last **14 days** and max `limit` is `1000` across all intervals. Query `GET /openApi/swap/v2/quote/contracts` on VST for currently tradable symbols (including TradFi contracts) and precision rules.
+6. **Independent Rate Limits**: `open-api-vst.bingx.com` and live `open-api.bingx.com` maintain completely independent rate-limit counters and do not share quotas.
+7. **Common Troubleshooting (`100413` / `100410` / `109400`)**:
+   - **`100413`** (invalid/missing API Key): Check `X-BX-APIKEY`, signature, key expiry/deletion, IP whitelist, and Perpetual Futures permission.
+   - **`100410`** (rate limit): VST enforces independent per-endpoint 300s temporary cooldowns; wait for HTTP `Retry-After` or the unblock timestamp in `msg` before retrying.
+   - **`109400`** (invalid parameter): Verify clock sync (`recvWindow <= 5000ms`), exact symbol name, price/quantity precision, and `stopLoss`/`takeProfit` JSON formatting.
+
+## Are BingX Spot and USDT-M Perpetual API order cancellation rate limits counted per account or per symbol? How should I handle the 10-minute restriction?
+
+_Updated: 2026-12-24_
+
+To maintain order-book stability and healthy API trading, BingX enforces rolling 1-hour order cancellation rate limits on both Spot API and USDT-M Perpetual Futures API (official announcement: `https://bingx.com/en/support/articles/39958644800537`):
+
+1. **Scope & formula (Account-level, NOT per symbol)**: Tracked and enforced **per account UID** across **all trading pairs** within each product line — **not per individual symbol** (Spot and USDT-M Perpetual are calculated independently of each other) — over a rolling **1-hour** window. Once triggered, the 10-minute restriction applies across all symbols under that account for that product line and order category. `Order Cancellation Rate = Number of Canceled Orders / Total Historical Completed Orders (Filled + Canceled)` across all symbols under the account over the past 1 hour.
+2. **Trigger thresholds** (both order count AND cancellation rate `>= 99%` must be met):
+   - **All Orders**: `>= 2,000` orders and `>= 99%` cancellation rate in the past 1 hour.
+   - **Limit / Post Only (Maker) / IOC / FOK**: `>= 500` orders and `>= 99%` cancellation rate for that order category in the past 1 hour.
+3. **Restriction duration & impact**: Once triggered, buying (Spot) or opening/adding positions (USDT-M Perpetual) for the affected order type is automatically restricted for **10 minutes** and lifted automatically afterward. Selling and reducing/closing positions remain unaffected.
+4. **Error codes & troubleshooting**: During the restriction, Spot API returns error code `100400` and USDT-M Perpetual API returns error code `109400` (with a link to the official announcement in `msg`). Note that auto-canceled `PostOnly`, `IOC`, and `FOK` orders count toward your cancellation rate. Pause new buy/open orders for that category for 10 minutes instead of tight-loop retrying (which could also trip the `109429` repeated-error circuit breaker), and tune quoting logic to improve fill ratios.
+5. **Official reference**: For complete details and any future threshold updates, always refer to the BingX announcement: `https://bingx.com/en/support/articles/39958644800537`.
+
+## Which APIs should I query to check contract specifications and trading rules before placing USDT-M Perpetual orders, and how should I handle order-size or position-limit errors (`101487`, `101209`, `101429`, `112414`)?
+
+_Updated: 2026-12-24_
+
+Before submitting USDT-M Perpetual orders (single or batch), fetch and cache the latest contract specifications, trading rules, and account leverage/position limits using the three endpoints below so your client can validate parameters and split large orders proactively:
+
+1. **Contract specs & precision (`GET /openApi/swap/v2/quote/contracts`, public)**: Check contract status (`status`, `apiStateOpen`, `apiStateClose`), price/quantity precision (`pricePrecision`, `quantityPrecision`), minimum order quantity (`tradeMinQuantity`), and minimum notional (`tradeMinUSDT`).
+2. **Trading rules & price protection (`GET /openApi/swap/v1/tradingRules`, public, requires `symbol` and `timestamp`)**: Check minimum order size/value (`minSizeCoin`, `minSizeUsd`), maximum open orders (`maxNumOrder`), limit-order price protection bounds (`buyMaxPrice`, `buyMinPrice`, `sellMaxPrice`, `sellMinPrice`), market-order price cap ratio (`marketRatio`), and trigger protection threshold (`protectionThreshold`). Full tier tables are also available at `https://bingx.com/en/tradeInfo/perpetual/trading-rules/BTC-USDT/`.
+3. **Account leverage & position limits (`GET /openApi/swap/v2/trade/leverage`, signed)**: Query your account's effective max leverage (`maxLongLeverage`, `maxShortLeverage`), maximum position notional for the current leverage tier (`maxPositionLongVal`, `maxPositionShortVal`), and remaining openable volume/value (`availableLongVol`, `availableShortVol`, `availableLongVal`, `availableShortVal`).
+4. **Troubleshooting common limit errors**:
+   - **`101487`** (exceeds maximum open amount for market orders): Split the order into smaller market orders, lower your leverage, or switch to `LIMIT` orders.
+   - **`101209` / `101429`** (exceeds maximum position value for current leverage): Inspect `maxPositionLongVal` / `maxPositionShortVal` and `availableLongVal` / `availableShortVal` via `GET /openApi/swap/v2/trade/leverage`, then lower leverage or reduce order size.
+   - **`112414`** (total position amount reached platform limit): Reduce existing positions on the symbol before opening additional exposure.
+
+## Do public market endpoints require `X-SOURCE-KEY` or signing? Why does `100410` still trigger when `X-RateLimit-Requests-Remain` appears non-zero?
+
+_Updated: 2026-12-25_
+
+1. **Public market data authentication & `X-SOURCE-KEY`**: Public market endpoints (such as `GET /openApi/swap/v2/quote/contracts`, `GET /openApi/swap/v3/quote/klines`, and `GET /openApi/spot/v1/market/depth`) do **not** require `X-BX-APIKEY`, `signature`, or `X-SOURCE-KEY`. `X-SOURCE-KEY` is an order-attribution HTTP header issued to approved **API Brokers** via the [Broker portal](https://developers.bingx.com/api-docs/en?view=broker); standard developers calling public or personal trading endpoints do not need to apply for a Broker `X-SOURCE-KEY`.
+2. **Two `100410` scenarios & `X-RateLimit-Requests-Remain`**:
+   - Each endpoint enforces its own documented UID-scoped (1s window) or IP-scoped (10s window) rate limit independently.
+   - Error `100410` covers **two distinct scenarios** — inspect `msg` before waiting 300s:
+     - **Instant endpoint throttling** (`msg`: `"Too many requests, please retry later"`, no unblock timestamp): triggered by short-term burst concurrency without a 300s ban. Reduce concurrency and retry with exponential backoff (plus jitter).
+     - **IP / UID temporary block** (`msg`: `"Rate limit exceeded. Please retry after <ms> (in <s>s)."`, with HTTP `Retry-After` seconds, up to 300s per-endpoint isolated): during an active temporary block, `X-RateLimit-Requests-Remain` only reflects the short window counter while the block remains active until the `Retry-After` duration or unblock timestamp expires. Pause requests for that endpoint until unblocked.
+
+## Can I trade real stocks/ETFs (with fractional shares, T+1 settlement, or dividends) via BingX Open API? What commercial multi-user integration model is supported?
+
+_Updated: 2026-12-24_
+
+1. **Tokenized stocks & TradFi perpetuals (not direct brokerage custody)**: BingX Open API does **not** provide direct real-stock brokerage custody, fractional equity share settlement (T+1), or cash dividend / automatic dividend reinvestment (DRIP) APIs. Instead, eligible users can trade **tokenized stock Spot pairs** (e.g., `NVDAX-USDT` via Spot APIs) and **TradFi / US-stock USDT-M perpetual contracts** (e.g., `NCSK*` symbols discoverable via `GET /openApi/swap/v2/quote/contracts`, subject to market-hour trading schedules and `109415` when closed).
+2. **Single API Key across products & regional compliance**: A single BingX API Key can carry Spot, Perpetual Futures, and Read permissions simultaneously (managed in API Management). Product availability and symbol eligibility are subject to each user's regional compliance and KYC status.
+3. **Commercial third-party platform integration**: If you are building a commercial third-party trading or investment platform where end users connect their BingX accounts, apply to the **BingX API Broker Program** and **Fast API (OAuth 2.0 Quick Connect)** on the [Broker portal](https://developers.bingx.com/api-docs/en?view=broker).
+
+## Why do WebSocket connections occasionally disconnect? How should I reconnect automatically and backfill missed data via REST API?
+
+_Updated: 2026-12-24_
+
+Long-lived WebSocket connections cannot remain permanently open over the public internet. In addition to client-side network fluctuations, missed `Ping`/`Pong` heartbeats, or expired private-stream ListenKeys, BingX delivers WebSocket traffic through partnered third-party global CDN providers for low-latency edge access and protection. When a third-party CDN provider performs routine cluster upgrades, rolling edge-node maintenance, or routing updates, active WebSocket connections on those nodes may be reset or closed (commonly observed as close code `1006` or `unexpected EOF`). Occasional disconnections resulting from third-party CDN cluster changes are normal and unavoidable in distributed global infrastructure.
+
+Because WebSocket streams deliver real-time push events and do not automatically replay messages missed while disconnected, production clients should implement an automated recovery workflow: **disconnect detection → exponential-backoff reconnect → buffer new events → REST snapshot & time-window backfill → idempotent merge**:
+
+1. **Disconnect detection & reconnect strategy**: Monitor heartbeat timeouts on the client side (for example, treat the connection as broken if no server `Ping` or frame arrives for 20–30 seconds), then reconnect using exponential backoff with jitter (e.g. `1s → 2s → 4s → 8s`, capped at `30s`) and re-send your subscriptions. Treat occasional single-connection resets as expected operational events rather than fatal errors. For private user data streams, if the outage approaches or exceeds 60 minutes or `PUT /openApi/user/auth/userDataStream` fails, call `POST /openApi/user/auth/userDataStream` to obtain a fresh ListenKey before reconnecting (extend every 30 minutes during normal operation).
+2. **Subscribe and buffer first, then backfill via REST**: Immediately after reconnecting and re-subscribing, buffer incoming WebSocket events in memory before calling REST endpoints for snapshots or gap history. Once REST reconciliation finishes, replay only buffered events newer than the REST snapshot version or timestamp so no events are lost across the handoff boundary.
+3. **REST backfill endpoints for public market streams**:
+   - **Depth / Local OrderBook (`@incrDepth`, `@depth`)**: Fetch a fresh full depth snapshot to rebuild the local book (USDT-M: `GET /openApi/swap/v2/quote/depth`, Coin-M: `GET /openApi/cswap/v1/market/depth`, Spot: `GET /openApi/spot/v1/market/depth`), discard buffered frames with `lastUpdateId <= snapshot lastUpdateId`, then apply subsequent updates in order.
+   - **K-Lines (`@kline_*`)**: Query from the last received candle timestamp (overlapping 1–2 bars earlier) as `startTime` via `GET /openApi/swap/v3/quote/klines` (USDT-M), `GET /openApi/cswap/v1/market/klines` (Coin-M), or `GET /openApi/spot/v2/market/kline` (Spot), deduplicating by candle open timestamp.
+   - **Trades (`@trade`)**: Fetch recent trades via `GET /openApi/swap/v2/quote/trades` (USDT-M) or `GET /openApi/spot/v1/market/trades` (Spot) and deduplicate by trade ID.
+4. **REST backfill endpoints for private order & account streams** (set `startTime` 10–30 seconds before the disconnect timestamp to cover boundary overlap):
+   - **USDT-M Perpetual**: Rebuild current state with `GET /openApi/swap/v2/trade/openOrders`, `GET /openApi/swap/v2/user/positions`, and `GET /openApi/swap/v3/user/balance` (pass `currency=USDT` if trading USDT contracts only); then backfill orders filled or cancelled during the outage via `GET /openApi/swap/v2/trade/allOrders` and `GET /openApi/swap/v2/trade/fillHistory` (or query specific orders via `GET /openApi/swap/v2/trade/order` with `orderId` / `clientOrderId`).
+   - **Coin-M Perpetual**: Rebuild state with `GET /openApi/cswap/v1/trade/openOrders`, `GET /openApi/cswap/v1/user/positions`, and `GET /openApi/cswap/v1/user/balance`, and backfill completed orders via `GET /openApi/cswap/v1/trade/orderHistory`.
+   - **Spot**: Rebuild state with `GET /openApi/spot/v1/trade/openOrders` and `GET /openApi/spot/v1/account/balance`, and backfill filled/cancelled orders and executions via `GET /openApi/spot/v1/trade/historyOrders` and `GET /openApi/spot/v1/trade/myTrades`.
+5. **Rate-limit & idempotency best practices**: When recovering many symbols simultaneously, pace REST backfill requests in batches to avoid triggering rate limit `100410`; always deduplicate merged records using `orderId`, `tradeId`, `lastUpdateId`, or `updateTime` so strategy state machines never double-count fills or duplicate orders.
+
 ## What is BingX Fast API (OAuth 2.0 Quick Connect)? Who can apply, and what are the integration flow and required materials?
 
 _Updated: 2026-12-23_
@@ -18,7 +112,7 @@ _Updated: 2026-12-23_
 
 _Updated: 2026-12-23_
 
-1. **Shared API Keys for VST**: VST simulated trading (`https://open-api-vst.bingx.com`) uses the exact same API Keys and permission configuration as live trading. New keys default to Read-only; enable **Read + Perpetual Futures** permissions for VST swap trading (Spot, Transfer, and Withdraw permissions are not needed).
+1. **Shared API Keys & dedicated WS for VST**: VST simulated trading uses REST `https://open-api-vst.bingx.com` and dedicated WebSocket `wss://vst-open-api-ws.bingx.com/swap-market` (obtain and extend private ListenKeys via `https://open-api-vst.bingx.com/openApi/user/auth/userDataStream`). It shares the same API Keys and permission settings as live trading. New keys default to Read-only; enable **Read + Perpetual Futures** permissions for VST swap trading (Spot, Transfer, and Withdraw permissions are not needed). On `100413`, check key status/expiry, IP whitelist, and Perpetual Futures permission; on `100410` (independent VST rate limits such as `/openApi/swap/v2/trade/openOrders`), wait until the HTTP `Retry-After` cooldown expires.
 2. **Root JSON response without `{code, msg, data}`**: On HTTP 200, `GET /openApi/v1/account/apiPermissions` and `GET /openApi/v1/account/apiRestrictions` return the permission JSON object directly at root (no top-level `code` field). Parse root fields directly instead of checking `code === 0`.
 3. **Max leverage per perpetual symbol (authenticated, account-specific)**: Leverage limits are **account-scoped authenticated data** — maximum allowed leverage varies by account and account tier. Consequently, the public `GET /openApi/swap/v2/quote/contracts` endpoint returns only market-wide specifications (precision, min qty, status) and does not expose leverage limits. To query your account's actual maximum long and short leverage for a symbol, send an **API Key signed request** to `GET /openApi/swap/v2/trade/leverage` (passing `symbol`) and read `maxLongLeverage` and `maxShortLeverage`.
 
@@ -138,24 +232,6 @@ For account security, your API Secret is displayed only once when the API Key is
 1. **One-time display**: After closing or refreshing the creation modal, only the API Key remains visible in the API Management console.
 2. **Recovery steps**: Create a new API Key in the API Management console and store both the new API Key and API Secret securely. Once your application is updated and verified with the new credentials, delete the old API Key.
 
-## How should I reconnect after a WebSocket disconnection, and how can I backfill missed messages via REST API?
-
-_Updated: 2026-12-17_
-
-WebSocket streams deliver real-time push events and do not automatically replay messages missed while disconnected. To keep local market data and account state consistent, follow the standard workflow: **exponential-backoff reconnect → buffer new events → REST snapshot & time-window backfill → idempotent merge**:
-
-1. **Disconnect detection & reconnect strategy**: Monitor heartbeat timeouts on the client side (for example, treat the connection as broken if no server `Ping` or frame arrives for 20–30 seconds), then reconnect using exponential backoff with jitter (e.g. `1s → 2s → 4s → 8s`, capped at `30s`) and re-send your subscriptions. For private user data streams, if the outage approaches or exceeds 60 minutes or `PUT /openApi/user/auth/userDataStream` fails, call `POST /openApi/user/auth/userDataStream` to obtain a fresh ListenKey before reconnecting (extend every 30 minutes during normal operation).
-2. **Subscribe and buffer first, then backfill via REST**: Immediately after reconnecting and re-subscribing, buffer incoming WebSocket events in memory before calling REST endpoints for snapshots or gap history. Once REST reconciliation finishes, replay only buffered events newer than the REST snapshot version or timestamp so no events are lost across the handoff boundary.
-3. **REST backfill endpoints for public market streams**:
-   - **Depth / Local OrderBook (`@incrDepth`, `@depth`)**: Fetch a fresh full depth snapshot to rebuild the local book (USDT-M: `GET /openApi/swap/v2/quote/depth`, Coin-M: `GET /openApi/cswap/v1/market/depth`, Spot: `GET /openApi/spot/v1/market/depth`), discard buffered frames with `lastUpdateId <= snapshot lastUpdateId`, then apply subsequent updates in order.
-   - **K-Lines (`@kline_*`)**: Query from the last received candle timestamp (overlapping 1–2 bars earlier) as `startTime` via `GET /openApi/swap/v3/quote/klines` (USDT-M), `GET /openApi/cswap/v1/market/klines` (Coin-M), or `GET /openApi/spot/v2/market/kline` (Spot), deduplicating by candle open timestamp.
-   - **Trades (`@trade`)**: Fetch recent trades via `GET /openApi/swap/v2/quote/trades` (USDT-M) or `GET /openApi/spot/v1/market/trades` (Spot) and deduplicate by trade ID.
-4. **REST backfill endpoints for private order & account streams** (set `startTime` 10–30 seconds before the disconnect timestamp to cover boundary overlap):
-   - **USDT-M Perpetual**: Rebuild current state with `GET /openApi/swap/v2/trade/openOrders`, `GET /openApi/swap/v2/user/positions`, and `GET /openApi/swap/v3/user/balance` (pass `currency=USDT` if trading USDT contracts only); then backfill orders filled or cancelled during the outage via `GET /openApi/swap/v2/trade/allOrders` and `GET /openApi/swap/v2/trade/fillHistory` (or query specific orders via `GET /openApi/swap/v2/trade/order` with `orderId` / `clientOrderId`).
-   - **Coin-M Perpetual**: Rebuild state with `GET /openApi/cswap/v1/trade/openOrders`, `GET /openApi/cswap/v1/user/positions`, and `GET /openApi/cswap/v1/user/balance`, and backfill completed orders via `GET /openApi/cswap/v1/trade/orderHistory`.
-   - **Spot**: Rebuild state with `GET /openApi/spot/v1/trade/openOrders` and `GET /openApi/spot/v1/account/balance`, and backfill filled/cancelled orders and executions via `GET /openApi/spot/v1/trade/historyOrders` and `GET /openApi/spot/v1/trade/myTrades`.
-5. **Rate-limit & idempotency best practices**: When recovering many symbols simultaneously, pace REST backfill requests in batches to avoid triggering rate limit `100410`; always deduplicate merged records using `orderId`, `tradeId`, `lastUpdateId`, or `updateTime` so strategy state machines never double-count fills or duplicate orders.
-
 ## How can I safely test USDT-M perpetual order quantity precision and MARKET order size limits? Does `/v2/trade/order/test` validate margin or min/max rules?
 
 _Updated: 2026-12-17_
@@ -178,7 +254,7 @@ _Updated: 2026-12-15_
 
 BingX Perpetual Futures Demo Trading (VST) runs on dedicated endpoints completely isolated from live trading:
 REST Base URL: https://open-api-vst.bingx.com
-WebSocket URL: wss://open-api-vst.bingx.com/swap-market
+WebSocket URL: wss://vst-open-api-ws.bingx.com/swap-market
 1. Switch to Demo Trading (VST) in the BingX web or mobile app to claim initial virtual funds (you can top up again in the UI when balance runs low).
 2. Use your standard API Key with Perpetual Futures Trading permission enabled, and send requests to open-api-vst.bingx.com.
 3. If you encounter 100413 or 100410, verify that your API Key and IP whitelist are valid and reduce request frequency.
@@ -252,17 +328,19 @@ These three codes indicate distinct risk-control or account-limit conditions:
 
 ## How long is the penalty when rate-limited (100410)? Does it affect other endpoints or extend the block if I keep retrying?
 
-_Updated: 2026-12-16_
+_Updated: 2026-12-25_
 
-1. Fixed 300-second (5-minute) temporary block: Exceeding either a UID-scoped limit (1s window) or an IP-scoped limit (10s window) once immediately triggers a 300-second (5-minute) temporary block returning error code `100410`.
-2. Per-endpoint isolation: The block only applies to the specific throttled endpoint; other endpoints under the same UID or IP remain unaffected.
-3. Non-extending countdown: Retrying during the 300-second cooldown does not reset or extend the timer. The server returns the remaining wait time in both the HTTP `Retry-After` header (seconds) and `msg` (`Rate limit exceeded. Please retry after <ms> (in <s>s).`). Honor `Retry-After` and stop tight-loop retries to avoid firewall HTTP `418` responses.
+1. Two distinct `100410` scenarios (not every `100410` is a 300s ban):
+   - **Instant endpoint throttling** (`msg`: `"Too many requests, please retry later"`, no unblock timestamp): triggered by short-term burst concurrency without entering a 300s temporary block; reduce concurrency and retry using exponential backoff with jitter.
+   - **IP / UID rate-limit temporary block** (`msg`: `"Rate limit exceeded. Please retry after <ms> (in <s>s)."`, with HTTP `Retry-After` seconds): exceeding UID-scoped (1s window) or IP-scoped (10s window) quotas triggers a per-endpoint temporary block (up to 300 seconds / 5 minutes).
+2. Per-endpoint isolation: Both throttling and temporary blocks apply only to the specific endpoint; other endpoints under the same UID or IP remain unaffected.
+3. Non-extending countdown: Retrying during a temporary block does not reset or extend the timer. The server returns the remaining wait time in both the HTTP `Retry-After` header (seconds) and `msg`. Honor `Retry-After` and stop tight-loop retries to avoid firewall HTTP `418` responses.
 
 ## When is error code 109429 triggered, and how does it differ from rate limit error 100410?
 
-_Updated: 2026-12-16_
+_Updated: 2026-12-25_
 
-1. Different triggers: `100410` is a fixed 300-second (5-minute) rate-limit block caused by exceeding request frequency quotas; `109429` is a short-lived circuit breaker specifically targeting stuck/zombie client loops that continuously hit the exact same error code on an endpoint over a time window with zero successful requests in between.
+1. Different triggers: `100410` is triggered by request-rate throttling (either instant burst throttling or up to 300s IP/UID temporary blocks); `109429` is a short-lived circuit breaker specifically targeting stuck/zombie client loops that continuously hit the exact same error code on an endpoint over a time window with zero successful requests in between.
 2. Per-endpoint isolation & normal traffic unaffected: Only the specific API endpoint experiencing continuous errors is circuit-broken—all other API endpoints under the same account or IP remain completely unaffected. Occasional errors or requests interspersed with successful responses will not trigger `109429`.
 3. Recommended handling: Inspect the underlying error code and unblock timestamp (`can retry after time: <ms>`) in the `109429` response message, audit your application error logs, and thoroughly fix the root cause (such as filtering paused/delisted symbols, correcting invalid parameters, or fixing account mode mismatches) **before** resuming requests after the unblock timestamp. Simply waiting for the cooldown to expire without fixing the underlying error will keep producing the same failure and repeatedly re-trip the `109429` circuit breaker.
 

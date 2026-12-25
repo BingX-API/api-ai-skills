@@ -9,6 +9,7 @@
 | 产品线 | 行情数据（公开） | 账户数据（需 listenKey） |
 |--------|-----------------|------------------------|
 | USDT-M 永续合约 | `wss://open-api-swap.bingx.com/swap-market` | `wss://open-api-swap.bingx.com/swap-market?listenKey=<key>` |
+| USDT-M 永续模拟盘（VST） | `wss://vst-open-api-ws.bingx.com/swap-market` | `wss://vst-open-api-ws.bingx.com/swap-market?listenKey=<key>` |
 | 现货 | `wss://open-api-ws.bingx.com/market` | `wss://open-api-ws.bingx.com/market?listenKey=<key>` |
 | 币本位永续合约 | `wss://open-api-cswap-ws.bingx.com/market` | `wss://open-api-cswap-ws.bingx.com/market?listenKey=<key>` |
 

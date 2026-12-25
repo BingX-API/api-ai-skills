@@ -22,7 +22,7 @@ Authenticated trading endpoints for BingX spot market. All endpoints require HMA
 | `/openApi/spot/v1/trade/cancelOpenOrders` | POST | Cancel all open orders on a symbol | Yes |
 | `/openApi/spot/v1/trade/cancelAllAfter` | POST | Auto-cancel countdown (kill switch) | Yes |
 | `/openApi/spot/v1/trade/order/cancelReplace` | POST | Cancel and replace order | Yes |
-| `/openApi/spot/v1/trade/query` | GET | Query order details | Yes |
+| `/openApi/spot/v1/trade/query` | GET | Query order details (`clientOrderId` valid within 2h; use `orderId` after 2h) | Yes |
 | `/openApi/spot/v1/trade/openOrders` | GET | Query current open orders | Yes |
 | `/openApi/spot/v1/trade/historyOrders` | GET | Query order history | Yes |
 | `/openApi/spot/v1/trade/myTrades` | GET | Query transaction details (trade fills) | Yes |
@@ -49,8 +49,8 @@ Authenticated trading endpoints for BingX spot market. All endpoints require HMA
 * **timeInForce**: `GTC` | `IOC` | `FOK` | `PostOnly` — default `GTC`; required for `LIMIT` type
 * **newClientOrderId**: Custom order ID, 1–40 chars
 * **recvWindow**: Request validity window in milliseconds (max 60000)
-* **orderId**: System order ID (for cancel/query)
-* **clientOrderId**: Custom order ID (for cancel/query)
+* **orderId**: System order ID (for cancel/query; required instead of `clientOrderId` when querying spot orders older than 2 hours)
+* **clientOrderId**: Custom order ID (1–40 chars, for cancel/query). **Important (2-hour query limit):** `GET /openApi/spot/v1/trade/query` only supports querying by `clientOrderId` within **2 hours** of order creation (returns error `100400` beyond 2 hours). Always persist the system-generated `orderId` returned on order placement and use `orderId` (or `GET /openApi/spot/v1/trade/historyOrders`) for queries beyond 2 hours.
 
 ### Enums
 
