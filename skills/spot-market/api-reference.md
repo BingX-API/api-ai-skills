@@ -15,7 +15,7 @@ No API key or signature is required for public spot market data. Public spot mar
 
 `GET /openApi/spot/v1/common/symbols`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 Returns trading rules and listing/API status for all spot trading pairs, or for a single pair when `symbol` is provided. Response order is unordered; match client-side by `symbol`.
 
@@ -55,7 +55,7 @@ Returns trading rules and listing/API status for all spot trading pairs, or for 
 
 `GET /openApi/spot/v1/market/depth`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 Returns current order book bids and asks for a specified trading pair.
 
@@ -83,7 +83,7 @@ Returns current order book bids and asks for a specified trading pair.
 
 `GET /openApi/spot/v2/quote/depth`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 Returns an aggregated order book depth grouped by configurable price precision steps (`step0`–`step5`). Uses standard uppercase hyphenated `symbol` format (`BTC-USDT`).
 
@@ -109,7 +109,7 @@ Returns an aggregated order book depth grouped by configurable price precision s
 
 `GET /openApi/spot/v2/quote/trades`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 Retrieves the most recent public market trades for a specified symbol.
 
@@ -136,7 +136,7 @@ Retrieves the most recent public market trades for a specified symbol.
 
 `GET /openApi/spot/v2/quote/historicalTrades`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 Returns historical public trades for a specified symbol, with optional pagination backward/forward from a trade ID (`fromId`).
 
@@ -165,7 +165,7 @@ Returns historical public trades for a specified symbol, with optional paginatio
 
 `GET /openApi/spot/v2/quote/klines`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 Returns OHLCV candlestick data for a specified symbol. Defaults to `500` candles in descending time order with `timeZone=8` (UTC+8).
 
@@ -205,7 +205,7 @@ Returns OHLCV candlestick data for a specified symbol. Defaults to `500` candles
 
 `GET /openApi/spot/v2/quote/historicalKlines`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 Returns extended historical candlestick data (fixed to UTC+8 buckets; `timeZone` parameter is not supported).
 
@@ -238,7 +238,7 @@ Returns extended historical candlestick data (fixed to UTC+8 buckets; `timeZone`
 
 `GET /openApi/spot/v2/quote/ticker`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 Returns 24-hour rolling window price change statistics. Omit `symbol` to return statistics for all symbols.
 
@@ -274,7 +274,7 @@ Returns 24-hour rolling window price change statistics. Omit `symbol` to return 
 
 `GET /openApi/spot/v2/quote/price`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 Returns the latest market price for a specified symbol, or all symbols when `symbol` is omitted.
 
@@ -298,7 +298,7 @@ Returns the latest market price for a specified symbol, or all symbols when `sym
 
 `GET /openApi/spot/v2/quote/bookTicker`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 Returns the best bid and best ask price and quantity on the order book for a specified symbol, or all symbols when `symbol` is omitted.
 
@@ -329,7 +329,7 @@ Returns the best bid and best ask price and quantity on the order book for a spe
 
 `GET /openApi/spot/v2/market/depth`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 > **Legacy Endpoint:** Prefer `/openApi/spot/v2/quote/depth` (§3) for new integrations.
 
@@ -349,7 +349,7 @@ Rate limit: 500/10s per IP.
 
 `GET /openApi/spot/v1/market/trades`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 > **Legacy Endpoint:** Prefer `/openApi/spot/v2/quote/trades` (§4) for new integrations.
 
@@ -368,7 +368,7 @@ Rate limit: 500/10s per IP.
 
 `GET /openApi/market/his/v1/trade`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 > **Legacy Endpoint:** Prefer `/openApi/spot/v2/quote/historicalTrades` (§5) for new integrations.
 
@@ -388,7 +388,7 @@ Rate limit: 500/10s per IP.
 
 `GET /openApi/spot/v2/market/kline`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 > **Legacy Endpoint:** Prefer `/openApi/spot/v2/quote/klines` (§6) for new integrations.
 
@@ -412,7 +412,7 @@ Rate limit: 500/10s per IP.
 
 `GET /openApi/market/his/v1/kline`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 > **Legacy Endpoint:** Prefer `/openApi/spot/v2/quote/historicalKlines` (§7) for new integrations.
 
@@ -434,7 +434,7 @@ Rate limit: 500/10s per IP.
 
 `GET /openApi/spot/v1/ticker/24hr`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 > **Legacy Endpoint:** Prefer `/openApi/spot/v2/quote/ticker` (§8) for new integrations.
 
@@ -452,7 +452,7 @@ Rate limit: 500/10s per IP.
 
 `GET /openApi/spot/v2/ticker/price`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 > **Legacy Endpoint:** Prefer `/openApi/spot/v2/quote/price` (§9) for new integrations.
 
@@ -470,7 +470,7 @@ Rate limit: 500/10s per IP.
 
 `GET /openApi/spot/v1/ticker/bookTicker`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 > **Legacy Endpoint:** Prefer `/openApi/spot/v2/quote/bookTicker` (§10) for new integrations. Note that this legacy endpoint returns `bidVolume` / `askVolume` (plus `eventType`), whereas `/openApi/spot/v2/quote/bookTicker` returns `bidQty` / `askQty`.
 

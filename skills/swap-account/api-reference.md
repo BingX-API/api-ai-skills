@@ -523,10 +523,10 @@ Queries historical open interest time-series points and period change rates for 
 | `startTime` | int64 | Start timestamp covered by returned data (ms) |
 | `endTime` | int64 | End timestamp covered by returned data (ms) |
 | `pointInterval` | string | Sampling interval of history points (e.g. `1h`), if supplied |
-| `openInterest` | string | Latest open interest (empty string if unavailable) |
-| `openInterestValue` | string | Latest open interest notional value (empty string if unavailable) |
+| `openInterest` | string | Latest open interest in base asset quantity (e.g., BTC for `BTC-USDT`, no contract multiplier; empty string if unavailable) |
+| `openInterestValue` | string | Latest open interest notional value in quote currency (USDT/USDC, i.e. USD-denominated notional value; do not multiply again by contract face value or price; empty string if unavailable) |
 | `changes` | array | Interval change statistics (`interval`, `changeRate`) |
-| `points` | array | Chronological data points (`time` in ms ascending, `openInterest`, `price`) |
+| `points` | array | Chronological data points (`time` in ms ascending, `openInterest` in base asset quantity, `price`) |
 
 **Example response:**
 

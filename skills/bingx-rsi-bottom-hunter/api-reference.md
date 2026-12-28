@@ -8,7 +8,7 @@
 
 `GET /openApi/swap/v3/quote/klines`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|

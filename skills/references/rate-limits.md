@@ -6,7 +6,7 @@ The API documentation field `api.rate-limitation` specifies the documented UID r
 
 The documentation changelog dated 2025-12-16 states that the former IP limits for account endpoint groups 2 and 3 were removed: the group-wide 2000 requests per 10 seconds and per-endpoint 300 requests per 10 seconds no longer apply.
 
-Group 1 is displayed as 500 requests per 10 seconds (`500/10s` per IP) in the documentation renderer, not 1 request per second or 1 request per 10 seconds. Public market endpoint annotations across this skill collection use `500/10s per IP`.
+Group 1 is displayed as 300 requests per 10 seconds (`300/10s` per IP) in the documentation renderer, not 1 request per second or 1 request per 10 seconds. Public market endpoint annotations across this skill collection use `300/10s per IP`.
 
 Removal of the former group limits does not imply unlimited requests, exemption from other service protections, or verification of the live API configuration for every source IP.
 

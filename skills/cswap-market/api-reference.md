@@ -21,7 +21,7 @@
 
 `GET /openApi/cswap/v1/market/contracts`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 Returns specifications for all available Coin-M perpetual contracts.
 
@@ -73,7 +73,7 @@ Returns specifications for all available Coin-M perpetual contracts.
 
 `GET /openApi/cswap/v1/market/depth`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 Returns current bids and asks for a symbol.
 
@@ -120,7 +120,7 @@ Returns current bids and asks for a symbol.
 
 `GET /openApi/cswap/v1/market/klines`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 Returns OHLCV candlestick data for a symbol.
 
@@ -133,7 +133,7 @@ Returns OHLCV candlestick data for a symbol.
 | `startTime` | int64 | No | Start time, the returned result includes the K-line of this time. |
 | `endTime` | int64 | No | End time, the returned result does not include the K-line of this time. |
 | `limit` | int | No | Number of candles. Default `500`, max `1000`. |
-| `timezone` | string | No | Time zone offset (all-lowercase parameter name `timezone`): `0` (UTC+0, default) or `8` (UTC+8). |
+| `timeZone` | string | No | Time zone offset (`0` = UTC+0 default, `8` = UTC+8). Both `timeZone` (camelCase, recommended) and `timezone` (lowercase, backward compatible) are supported; passing both with different values returns `104414`. |
 
 **Interval Enum:**
 
@@ -180,7 +180,7 @@ Each element: `[openTime, open, high, low, close, volume, closeTime]`
 
 `GET /openApi/cswap/v1/market/premiumIndex`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 Returns the current mark price and funding rate. If `symbol` is omitted, returns data for all contracts.
 
@@ -226,7 +226,7 @@ Returns the current mark price and funding rate. If `symbol` is omitted, returns
 
 `GET /openApi/cswap/v1/market/openInterest`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 Returns the total open interest for a symbol.
 
@@ -241,7 +241,7 @@ Returns the total open interest for a symbol.
 | Field | Type | Description |
 |-------|------|-------------|
 | `symbol` | string | Trading pair |
-| `openInterest` | string | Total open interest (in contracts) |
+| `openInterest` | string | Total open interest (in base asset, e.g., BTC for `BTC-USD`, no contract multiplier) |
 | `time` | int64 | Data timestamp (ms) |
 
 **Example response:**
@@ -266,7 +266,7 @@ Returns the total open interest for a symbol.
 
 `GET /openApi/cswap/v1/market/ticker`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 Returns 24-hour rolling price change statistics. If `symbol` is omitted, returns data for all contracts.
 

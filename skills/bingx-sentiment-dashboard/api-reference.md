@@ -46,7 +46,7 @@ Rate limit: public endpoint policy; keep requests conservative and avoid polling
 
 `GET /openApi/swap/v2/quote/premiumIndex`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 **Base URL:** `https://open-api.bingx.com`
 
@@ -74,7 +74,7 @@ Rate limit: 500/10s per IP.
 
 `GET /openApi/swap/v2/quote/openInterest`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 **Base URL:** `https://open-api.bingx.com`
 
@@ -82,7 +82,7 @@ Rate limit: 500/10s per IP.
 |-----------|------|----------|-------------|
 | symbol | string | Yes | Trading pair, for example `BTC-USDT` |
 
-**Response data:** `{ symbol, openInterest, time }`.
+**Response data:** `{ symbol, openInterest, time }`. `openInterest` is the total open interest notional value in quote currency (USDT/USDC, i.e. USD-denominated notional value), with no separate contract multiplier (do not multiply again by contract face value or price).
 
 ```json
 {
@@ -98,7 +98,7 @@ Rate limit: 500/10s per IP.
 
 `GET /openApi/swap/v3/quote/klines`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 **Base URL:** `https://open-api.bingx.com`
 

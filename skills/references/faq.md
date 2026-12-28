@@ -2,6 +2,62 @@
 
 Synced with the official BingX OpenAPI FAQ (`/docs/sign-auth/sign-faq`), sorted by most recently updated first.
 
+## Why does placing or closing a perpetual futures order via Open API return error `101414` (`"cross multi position mode not support current order source"`), and how do I resolve it?
+
+_Updated: 2026-12-28_
+
+1. **Supported Open API margin modes**:
+   - Perpetual Futures Open API order placement and closing support `CROSSED`, `ISOLATED`, and `SEPARATE_ISOLATED` (`positionId` is required when closing in `SEPARATE_ISOLATED` mode), and do not currently support Separate Cross (Cross Multi-Position) mode.
+   - Error code `101414` can also indicate that leverage exceeds the contract maximum—always inspect the returned `msg` to distinguish the cause.
+2. **How to resolve**:
+   - When `msg` states `"cross multi position mode not support current order source"`, first close any open positions and cancel pending orders for that symbol in Separate Cross mode via the BingX App/Web.
+   - Then switch the symbol to `CROSSED`, `ISOLATED`, or `SEPARATE_ISOLATED` via `POST /openApi/swap/v2/trade/marginType` (or in the BingX App/Web) before retrying your Open API order.
+
+## How do I set or cancel Take-Profit / Stop-Loss (TP/SL) orders via the Perpetual Futures API, and how do I associate an opening order, `positionId`, and TP/SL orders?
+
+_Updated: 2026-12-28_
+
+1. **Setting & canceling TP/SL (including One-Way / Cross Margin mode)**:
+   - **Inline with order placement**: Pass `takeProfit` / `stopLoss` JSON objects in `POST /openApi/swap/v2/trade/order` so protective TP/SL orders are automatically placed after the opening order fills.
+   - **Standalone TP/SL orders**: Submit `POST /openApi/swap/v2/trade/order` with `type=TAKE_PROFIT_MARKET` or `STOP_MARKET` (or limit types `TAKE_PROFIT` / `STOP`), `stopPrice`, and `quantity` (or `closePosition=true`). In One-Way Mode, pass `positionSide=BOTH` with the opposite `side`; in Hedge Mode, pass `positionSide=LONG` + `side=SELL` (or `positionSide=SHORT` + `side=BUY`).
+   - **Canceling TP/SL orders**: Query pending TP/SL `orderId` values via `GET /openApi/swap/v2/trade/openOrders`, then call `DELETE /openApi/swap/v2/trade/order` (with `symbol` and `orderId`) or batch-cancel by `type` (`STOP_MARKET` / `TAKE_PROFIT_MARKET`) via `DELETE /openApi/swap/v2/trade/allOpenOrders`.
+2. **Associating an opening order, `positionId`, and TP/SL orders**:
+   - Query the filled opening order via `GET /openApi/swap/v2/trade/order` or active positions via `GET /openApi/swap/v2/user/positions` to obtain the position identifier (REST `positionID` / `positionId`, or WebSocket `o.pi`).
+   - Query `GET /openApi/swap/v2/trade/openOrders` and match pending TP/SL orders sharing that same `positionID` to get their `orderId` values (`mainOrderId` applies to TWAP orders only; live private WebSocket `ORDER_TRADE_UPDATE` also exposes the parent order ID in `o.li`, and REST `openOrders` is recommended as the authoritative reconciliation fallback).
+
+## Does the Spot Order API support `TAKE_STOP_MARKET` stop-loss sell orders, and is a dry-run order validation endpoint (`order/test`) available for both Spot and USDT-M Perpetual?
+
+_Updated: 2026-12-28_
+
+1. **Spot `TAKE_STOP_MARKET` support**: Yes. `POST /openApi/spot/v1/trade/order` supports `type=TAKE_STOP_MARKET` (as well as `TAKE_STOP_LIMIT`, `TRIGGER_MARKET`, and `TRIGGER_LIMIT`). Pass `side=SELL`, `type=TAKE_STOP_MARKET`, `stopPrice`, and `quantity`, and ensure precision and min/max notional limits match `GET /openApi/spot/v1/common/symbols`.
+2. **Dry-run validation endpoint (`order/test`) availability**:
+   - **USDT-M Perpetual** provides `POST /openApi/swap/v2/trade/order/test` (validates signature, parameters, and symbol without freezing margin or placing a real order; check quantity/notional rules via `GET /openApi/swap/v2/quote/contracts`, `GET /openApi/swap/v1/tradingRules`, and `GET /openApi/swap/v2/trade/leverage`).
+   - **Spot** does not currently provide a dry-run `/order/test` endpoint; validate price/quantity precision and min/max notional limits locally against `GET /openApi/spot/v1/common/symbols` before calling `POST /openApi/spot/v1/trade/order`.
+
+## What is the unit of `openInterest` (is there a contract multiplier)? Can sub-accounts trade via API independently and does their volume count toward the main account's VIP tier?
+
+_Updated: 2026-12-28_
+
+1. **`openInterest` units & no contract multiplier**:
+   - **USDT-M / USDC-M Perpetual (`GET /openApi/swap/v2/quote/openInterest` & `GET /openApi/swap/v3/quote/openInterest`)**: `openInterest` is denominated in **quote currency (USDT / USDC, i.e. USD-denominated notional value)**, with **no** separate contract multiplier (do not multiply again by contract face value or price).
+   - **Coin-M Perpetual (`GET /openApi/cswap/v1/market/openInterest`)**: `openInterest` is denominated in **base asset** (e.g., BTC for `BTC-USD`), with **no** separate contract multiplier.
+   - **Open Interest History (`GET /openApi/swap/v1/openInterest/history`)**: `openInterest` (and `points[].openInterest`) is base-asset quantity (e.g., BTC for `BTC-USDT`), while `openInterestValue` is quote-currency (USDT / USDC, USD-denominated) notional value.
+2. **Sub-account API Keys & shared VIP tier**:
+   - Sub-accounts can create dedicated API Keys (switch to the sub-account in API Management or manage via sub-account API endpoints) with independent Spot/Futures permissions and IP whitelists.
+   - Sub-accounts share the VIP fee tier with the main account, calculated from the combined cumulative trading volume or total asset balance across the main account and sub-accounts. (Note: `Inner Transfer` and `Agent/Partner` endpoints require Main Account API Keys.)
+
+## Can I use BingX public market data REST/WebSocket APIs or the VST Demo environment in a personal or third-party app/website? Do I need an API Key or written authorization?
+
+_Updated: 2026-12-26_
+
+1. **No API Key or separate written authorization required for public market data**: Public REST endpoints (such as K-lines, 24h Ticker, Order Book Depth, Funding Rate, and Contracts) and public market WebSocket streams do not require an API Key, HMAC signature, or separate written approval. Developers may integrate them into personal or third-party market analysis apps/websites while complying with BingX API terms and rate limits (e.g., `500/10s` per IP for REST market endpoints; include `X-SOURCE-KEY` when applicable).
+2. **Integration best practices & browser CORS**:
+   - Respect each interval's guaranteed historical lookback window and `limit` cap (see the K-line endpoint reference).
+   - Prefer WebSocket market streams over high-frequency REST polling for real-time charts to avoid IP `100410` rate limiting.
+   - Public API endpoints do not expose browser CORS headers for direct frontend calls; web applications should proxy public market requests through their own backend service.
+3. **VST Demo environment (`https://open-api-vst.bingx.com`)**: Any registered BingX account can create an API Key (`Read + Perpetual Futures` permissions) and test USDT-M Perpetual strategies with virtual VST funds—no separate approval is required.
+4. **Commercial multi-user / account-authorization integrations**: If your application allows multiple end users to connect their BingX accounts or execute trades via your platform, apply to become an official **BingX API Broker** (`?view=broker`) and integrate **Fast API (OAuth 2.0)** with `X-SOURCE-KEY` attribution.
+
 ## What is the complete VST Demo Trading integration guide and live-vs-demo difference checklist?
 
 _Updated: 2026-12-25_

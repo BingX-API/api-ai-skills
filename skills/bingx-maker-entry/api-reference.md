@@ -8,7 +8,7 @@
 
 `GET /openApi/swap/v2/quote/depth`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|

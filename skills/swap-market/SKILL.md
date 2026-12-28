@@ -20,7 +20,7 @@ Public market data for BingX perpetual futures. No API key or HMAC signature is 
 | `/openApi/swap/v2/quote/fundingRate` | GET | Historical settled funding rates | symbol | startTime, endTime, limit, timestamp, recvWindow |
 | `/openApi/swap/v3/quote/klines` | GET | OHLCV candlestick data | symbol, interval | startTime, endTime, limit, timestamp, recvWindow |
 | `/openApi/swap/v1/market/markPriceKlines` | GET | Mark price kline data | symbol, interval | startTime, endTime, limit, timestamp, recvWindow |
-| `/openApi/swap/v2/quote/openInterest` | GET | Total open interest | symbol | timestamp, recvWindow |
+| `/openApi/swap/v2/quote/openInterest` | GET | Total open interest (quote-currency USDT/USDC notional value, no contract multiplier) | symbol | timestamp, recvWindow |
 | `/openApi/swap/v2/quote/ticker` | GET | 24h price change statistics | None | symbol, timestamp, recvWindow |
 | `/openApi/swap/v1/ticker/price` | GET | Latest price ticker | None | symbol, timestamp, recvWindow |
 | `/openApi/swap/v2/quote/bookTicker` | GET | Best bid/ask price & qty | symbol | timestamp, recvWindow |

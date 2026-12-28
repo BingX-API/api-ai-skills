@@ -8,7 +8,7 @@
 
 `GET /openApi/swap/v3/quote/klines`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -24,7 +24,7 @@ Rate limit: 500/10s per IP.
 
 `GET /openApi/swap/v2/quote/premiumIndex`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -38,13 +38,13 @@ Rate limit: 500/10s per IP.
 
 `GET /openApi/swap/v2/quote/openInterest`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | symbol | string | Yes | Trading pair, e.g. BTC-USDT |
 
-**Response data:** `{ openInterest, symbol }`
+**Response data:** `{ openInterest, symbol }` (`openInterest` is the total open interest notional value in quote currency USDT/USDC, i.e. USD-denominated notional value, with no separate contract multiplier — do not multiply again by contract face value or price)
 
 ---
 

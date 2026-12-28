@@ -4,7 +4,7 @@
 
 `GET /openApi/swap/v2/quote/premiumIndex`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 **Base URL:** `https://open-api.bingx.com`
 
@@ -18,7 +18,7 @@ Rate limit: 500/10s per IP.
 
 `GET /openApi/swap/v3/quote/klines`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 **Base URL:** `https://open-api.bingx.com`
 
@@ -36,7 +36,7 @@ Rate limit: 500/10s per IP.
 
 `GET /openApi/swap/v2/quote/depth`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 **Base URL:** `https://open-api.bingx.com`
 
@@ -51,7 +51,7 @@ Rate limit: 500/10s per IP.
 
 `GET /openApi/swap/v2/quote/openInterest`
 
-Rate limit: 500/10s per IP.
+Rate limit: 300/10s per IP.
 
 **Base URL:** `https://open-api.bingx.com`
 

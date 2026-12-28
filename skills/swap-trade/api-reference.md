@@ -20,6 +20,8 @@
 Rate limit: 10/s per UID.
 
 > **Pre-Order Trading Rules Checklist:** Before placing orders, query the contract specs endpoint (`/openApi/swap/v2/quote/contracts` — precision, `tradeMinQuantity`, `tradeMinUSDT`, status), the trading rules endpoint (`/openApi/swap/v1/tradingRules` — `minSizeCoin`, `minSizeUsd`, `maxNumOrder`, price protection bounds, `marketRatio`), and the leverage endpoint (`/openApi/swap/v2/trade/leverage` — `maxLongLeverage`/`maxShortLeverage`, `maxPositionLongVal`/`maxPositionShortVal`, `availableLongVal`/`availableShortVal`) to avoid limit rejections (`101400`, `101487`, `101209`, `101429`, `112414`).
+>
+> **Supported Margin Modes:** Open API order placement and closing support `CROSSED`, `ISOLATED`, and `SEPARATE_ISOLATED` (`positionId` required when closing), and do not currently support Separate Cross (Cross Multi-Position) mode. If orders fail with `101414` (`"cross multi position mode not support current order source"`), close/cancel active positions and pending orders on the symbol and switch to `CROSSED`, `ISOLATED`, or `SEPARATE_ISOLATED` via the Switch Margin Mode endpoint (`/openApi/swap/v2/trade/marginType`) or the BingX App/Web.
 
 **Open order count (USDT-M):** The current limit is 200 orders, including `STOP_MARKET` and `TAKE_PROFIT_MARKET`. Query the corresponding contract's `maxNumOrder` (string) in [Trading Rules](../swap-market/api-reference.md#13-trading-rules) for the current limit. This is an order count, not the asset amount in `quantity`, and must not be interpreted as "20 TP/SL settings".
 
@@ -498,7 +500,7 @@ Rate limit: 2/s per UID.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `marginType` | string | Current margin mode: `ISOLATED` or `CROSSED` |
+| `marginType` | string | Current margin mode: `ISOLATED`, `CROSSED`, or `SEPARATE_ISOLATED` |
 
 ---
 
@@ -513,7 +515,7 @@ Rate limit: 2/s per UID.
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `symbol` | string | Yes | There must be a hyphen/ "-" in the trading pair symbol. eg: BTC-USDT |
-| `marginType` | string | Yes | Target margin mode: `ISOLATED`, `CROSSED`, or `SEPARATE_ISOLATED` (isolated-split mode — allows multiple independent isolated positions for the same pair; `positionId` required when closing) |
+| `marginType` | string | Yes | Target margin mode: `ISOLATED`, `CROSSED`, or `SEPARATE_ISOLATED` (isolated-split mode — allows multiple independent isolated positions for the same pair; `positionId` required when closing). Separate Cross (Cross Multi-Position) is not supported for Open API orders; switch to one of these three modes if encountering `101414`. |
 
 **Response `data`:** Empty object (success returns `code: 0`).
 

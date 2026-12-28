@@ -10,6 +10,8 @@ Authenticated trading endpoints for BingX perpetual futures. All endpoints requi
 **Base URLs:** see [`references/base-urls.md`](../references/base-urls.md) | **Authentication:** see [`references/authentication.md`](../references/authentication.md)
 
 > **Pre-Order Trading Rules Checklist:** Before placing orders (`/openApi/swap/v2/trade/order` or `/openApi/swap/v2/trade/batchOrders`), query `/openApi/swap/v2/quote/contracts` (precision, min qty/USDT, contract status), `/openApi/swap/v1/tradingRules` (min size, max open orders `maxNumOrder`, price protection bounds, `marketRatio`), and `/openApi/swap/v2/trade/leverage` (account max leverage & `maxPositionLongVal`/`maxPositionShortVal`) to avoid limit rejections (`101400`, `101487`, `101209`, `101429`, `112414`).
+>
+> **Supported Margin Modes:** Open API order placement and closing support `CROSSED`, `ISOLATED`, and `SEPARATE_ISOLATED` (`positionId` required when closing), and do not currently support Separate Cross (Cross Multi-Position) mode. On `101414` (`"cross multi position mode not support current order source"`), close/cancel positions and pending orders on that symbol and switch to `CROSSED`, `ISOLATED`, or `SEPARATE_ISOLATED` via `POST /openApi/swap/v2/trade/marginType` or the BingX App/Web.
 
 ---
 
@@ -45,7 +47,7 @@ Authenticated trading endpoints for BingX perpetual futures. All endpoints requi
 | `/openApi/swap/v2/trade/positionHistory` | GET | Query position history (V2, cumulative PnL/fee/funding) | Yes |
 | `/openApi/swap/v1/maintMarginRatio` | GET | Query maintenance margin ratio | Yes |
 | `/openApi/swap/v2/trade/marginType` | GET | Query margin type | Yes |
-| `/openApi/swap/v2/trade/marginType` | POST | Set margin type (ISOLATED/CROSSED) | Yes |
+| `/openApi/swap/v2/trade/marginType` | POST | Set margin type (ISOLATED/CROSSED/SEPARATE_ISOLATED) | Yes |
 | `/openApi/swap/v2/trade/leverage` | GET | Query current leverage | Yes |
 | `/openApi/swap/v2/trade/leverage` | POST | Set leverage | Yes |
 | `/openApi/swap/v1/positionSide/dual` | GET | Query position mode | Yes |
@@ -90,7 +92,7 @@ Authenticated trading endpoints for BingX perpetual futures. All endpoints requi
 ### Position Parameters
 
 * **leverage**: Integer leverage multiplier (e.g., `10`, `20`, `50`)
-* **marginType**: `ISOLATED` or `CROSSED`
+* **marginType**: `ISOLATED`, `CROSSED`, or `SEPARATE_ISOLATED` (Separate Cross is not supported for Open API orders)
 * **dualSidePosition**: `"true"` (hedge mode) or `"false"` (one-way mode)
 * **positionId**: Position ID string. Not required for regular Hedge Mode orders; required when closing a position in Separate Isolated mode and by endpoints that explicitly identify a position.
 * **amount**: Margin adjustment amount in USDT (used by `positionMargin` endpoint)
@@ -112,7 +114,7 @@ Authenticated trading endpoints for BingX perpetual futures. All endpoints requi
 
 **positionSide**: `LONG` | `SHORT` | `BOTH`
 
-**marginType**: `ISOLATED` | `CROSSED`
+**marginType**: `ISOLATED` | `CROSSED` | `SEPARATE_ISOLATED`
 
 **timeInForce**: `GTC` | `IOC` | `FOK` | `PostOnly`
 
