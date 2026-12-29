@@ -226,7 +226,7 @@ Returns OHLCV candlestick data.
 - `2h` / `4h` / `6h` / `8h` / `12h`: last **1095 days** (3 years, max `1000`)
 - `1d` / `3d` / `1w` / `1M`: **since symbol listing** (max `1000`)
 - Queries outside the available lookback window return `HTTP 200` with `{"code": 0, "msg": "", "data": []}`. Switch to a coarser interval (e.g., `1h` or `1d`) for longer historical lookbacks.
-- **Rate Limit & `100410` Scenarios (`300/10s` per IP):** Distinguish the two `100410` responses — `{"code": 100410, "msg": "Too many requests, please retry later"}` indicates instant endpoint throttling (no unblock timestamp, not a 300s ban; reduce concurrency and retry with exponential backoff + jitter), whereas `Rate limit exceeded. Please retry after <ms> (in <s>s).` with HTTP `Retry-After` indicates an IP temporary block (up to 300s; wait until the specified unblock time).
+- **Rate Limit & `100410` Scenarios (`300/10s` per IP):** Distinguish the two `100410` responses — `{"code": 100410, "msg": "Too many requests, please retry later"}` indicates instant endpoint throttling (no unblock timestamp, not a 300s ban; reduce concurrency and retry with exponential backoff + jitter), whereas `IP rate limit exceeded` (or `IP rate limit exceeded. Please retry after <ms> (in <s>s).` during a temporary block up to 300s) with HTTP `Retry-After` (in seconds) indicates an IP rate limit; wait for `Retry-After` seconds or until the specified unblock time.
 
 **Response `data` — array of candle objects:**
 

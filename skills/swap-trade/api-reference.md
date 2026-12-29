@@ -599,7 +599,7 @@ Rate limit: 4/s per UID.
 |-----------|------|----------|-------------|
 | `dualSidePosition` | true | Yes | `"true"` switches to hedge mode; `"false"` switches to one-way mode |
 
-> Note: Ensure there are no open orders or positions before switching position mode, otherwise an error will be returned.
+> Note: Ensure there are no open orders or positions before switching position mode; otherwise error code `104103` is returned.
 
 **Response `data`:** Empty object (success returns `code: 0`).
 

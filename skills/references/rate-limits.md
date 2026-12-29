@@ -38,13 +38,13 @@ Not every `100410` error requires waiting 300 seconds — always inspect `msg` a
 
 - **Rate-limit windows**: UID-scoped signed endpoints are counted on a **1-second** window; IP-scoped endpoints are counted on a **10-second** window.
 - **Scenario 1 — Instant Endpoint Throttling (No unblock timestamp)**: Short-term burst or concurrent traffic hitting endpoint-level instant throttling returns `{"code": 100410, "msg": "Too many requests, please retry later"}` (no unblock timestamp in `msg`). This is **not** a 300-second temporary ban — do not wait 300 seconds; reduce request concurrency and retry using **exponential backoff with jitter** (e.g., `200ms → 500ms → 1s → 2s`).
-- **Scenario 2 — IP / UID Rate-Limit Temporary Block (With unblock timestamp)**: Exceeding window quotas and triggering a per-endpoint temporary block (up to **300 seconds / 5 minutes**) returns the HTTP `Retry-After` header (remaining seconds) along with an explicit unblock timestamp and countdown in `msg` (`Rate limit exceeded. Please retry after <unblockAtMs> (in <seconds>s).`). Stop polling that endpoint immediately and retry only after the specified unblock time.
+- **Scenario 2 — IP / UID Rate-Limit Throttling & Temporary Block (Scope-Distinguished + Universal `Retry-After`)**: Exceeding window quotas explicitly identifies the throttled scope in `msg` — `IP rate limit exceeded` for IP-scoped limits and `Account rate limit exceeded` for account UID-scoped limits (generic fallback: `rate limited`). When a per-endpoint temporary block (up to **300 seconds / 5 minutes**) is active, `msg` also includes the unblock timestamp in milliseconds and countdown (`IP rate limit exceeded. Please retry after <unblockAtMs> (in <seconds>s).` or `Account rate limit exceeded. Please retry after <unblockAtMs> (in <seconds>s).`). All `100410` responses uniformly return the standard HTTP `Retry-After` header (in seconds). Stop polling that endpoint immediately and retry only after `Retry-After` seconds or the specified unblock time.
 - **Per-endpoint isolation**: Blocks are isolated per endpoint. Other endpoints under the same UID or IP remain unaffected.
 - **Non-extending countdown**: Continuing to send requests during a 300-second cooldown **does not reset or extend** the penalty timer; the API keeps returning the remaining countdown. Clients must still pause immediately until unblocked to avoid network firewall protection (HTTP `418` / `403`).
 - **Response headers**:
   - `X-RateLimit-Requests-Remain`: remaining requests in the current window.
   - `X-RateLimit-Requests-Expire`: remaining time until the current window expires (milliseconds, `ms`).
-  - `Retry-After`: remaining temporary block duration (seconds, `s`) during a `100410` temporary block.
+  - `Retry-After`: standard HTTP response header (seconds, `s`) uniformly returned on `100410` rate-limit responses (reflecting either the current window reset countdown or remaining temporary block duration).
 
 ## Continuous-Error Circuit Breaker (`109429`)
 
@@ -85,7 +85,7 @@ In addition to request-frequency rate limits (`100410`), BingX enforces rolling 
 
 - Respect documented UID limits and any independently confirmed API limits.
 - Do not configure IP token buckets from documentation group identifiers.
-- On `100410`, inspect `msg` and `Retry-After` first: if `msg` is `Too many requests, please retry later` (no unblock timestamp), reduce concurrency and retry with bounded exponential backoff with jitter; if `msg` carries `Rate limit exceeded. Please retry after <unblockAtMs> (in <seconds>s).` or `Retry-After` is present, wait until the specified unblock time before retrying. On a `109429` error-burst block, back off until `can retry after time: <ms>` in `msg`. Otherwise use bounded exponential backoff with jitter.
+- On `100410`, inspect `msg` and `Retry-After` first: if `msg` is `Too many requests, please retry later` (no unblock timestamp), reduce concurrency and retry with bounded exponential backoff with jitter; if `msg` carries `IP rate limit exceeded` / `Account rate limit exceeded` (with optional `Please retry after <unblockAtMs> (in <seconds>s).`) or `Retry-After` is present, identify whether the shared egress IP or account UID hit the quota and wait for `Retry-After` seconds or until the specified unblock time before retrying. On a `109429` error-burst block, back off until `can retry after time: <ms>` in `msg`. Otherwise use bounded exponential backoff with jitter.
 - Do not blindly retry order placement or other writes after an ambiguous response; reconcile order state first.
 - Keep REST endpoint policies separate from WebSocket connection and subscription policies. REST group identifiers do not specify WebSocket frame rates.
 

@@ -2,6 +2,13 @@
 
 Synced with the official BingX OpenAPI FAQ (`/docs/sign-auth/sign-faq`), sorted by most recently updated first.
 
+## What if creating an API Key on the web requires facial verification, but my PC has no camera (or the API Management page fails to load)?
+
+_Updated: 2026-12-29_
+
+1. **Create via the BingX Mobile App**: If facial verification is triggered when creating an API Key on PC Web and your computer does not have a camera, open the **BingX App** (`Home` -> `More` -> `API Management`) to complete facial verification and create or manage your API Key, IP whitelist, and permissions.
+2. **Web page loading issues**: If the web API Management page fails to load in a specific local network environment, try switching networks or using the BingX App instead (existing valid API Keys remain usable via Open API endpoints).
+
 ## Why does placing or closing a perpetual futures order via Open API return error `101414` (`"cross multi position mode not support current order source"`), and how do I resolve it?
 
 _Updated: 2026-12-28_
@@ -50,7 +57,7 @@ _Updated: 2026-12-28_
 
 _Updated: 2026-12-26_
 
-1. **No API Key or separate written authorization required for public market data**: Public REST endpoints (such as K-lines, 24h Ticker, Order Book Depth, Funding Rate, and Contracts) and public market WebSocket streams do not require an API Key, HMAC signature, or separate written approval. Developers may integrate them into personal or third-party market analysis apps/websites while complying with BingX API terms and rate limits (e.g., `500/10s` per IP for REST market endpoints; include `X-SOURCE-KEY` when applicable).
+1. **No API Key or separate written authorization required for public market data**: Public REST endpoints (such as K-lines, 24h Ticker, Order Book Depth, Funding Rate, and Contracts) and public market WebSocket streams do not require an API Key, HMAC signature, or separate written approval. Developers may integrate them into personal or third-party market analysis apps/websites while complying with BingX API terms and rate limits (e.g., `300/10s` per IP for REST market endpoints; include `X-SOURCE-KEY` when applicable).
 2. **Integration best practices & browser CORS**:
    - Respect each interval's guaranteed historical lookback window and `limit` cap (see the K-line endpoint reference).
    - Prefer WebSocket market streams over high-frequency REST polling for real-time charts to avoid IP `100410` rate limiting.
@@ -122,7 +129,7 @@ _Updated: 2026-12-25_
    - Each endpoint enforces its own documented UID-scoped (1s window) or IP-scoped (10s window) rate limit independently.
    - Error `100410` covers **two distinct scenarios** — inspect `msg` before waiting 300s:
      - **Instant endpoint throttling** (`msg`: `"Too many requests, please retry later"`, no unblock timestamp): triggered by short-term burst concurrency without a 300s ban. Reduce concurrency and retry with exponential backoff (plus jitter).
-     - **IP / UID temporary block** (`msg`: `"Rate limit exceeded. Please retry after <ms> (in <s>s)."`, with HTTP `Retry-After` seconds, up to 300s per-endpoint isolated): during an active temporary block, `X-RateLimit-Requests-Remain` only reflects the short window counter while the block remains active until the `Retry-After` duration or unblock timestamp expires. Pause requests for that endpoint until unblocked.
+     - **IP / UID throttling & temporary block** (`msg`: `"IP rate limit exceeded"` / `"Account rate limit exceeded"`, appending `Please retry after <ms> (in <s>s).` when a per-endpoint temporary block up to 300s is active; all `100410` responses uniformly include the HTTP `Retry-After` header in seconds): during an active temporary block, `X-RateLimit-Requests-Remain` only reflects the short window counter while the block remains active until the `Retry-After` duration or unblock timestamp expires. Pause requests for that endpoint until unblocked.
 
 ## Can I trade real stocks/ETFs (with fractional shares, T+1 settlement, or dividends) via BingX Open API? What commercial multi-user integration model is supported?
 
@@ -143,7 +150,7 @@ Because WebSocket streams deliver real-time push events and do not automatically
 1. **Disconnect detection & reconnect strategy**: Monitor heartbeat timeouts on the client side (for example, treat the connection as broken if no server `Ping` or frame arrives for 20–30 seconds), then reconnect using exponential backoff with jitter (e.g. `1s → 2s → 4s → 8s`, capped at `30s`) and re-send your subscriptions. Treat occasional single-connection resets as expected operational events rather than fatal errors. For private user data streams, if the outage approaches or exceeds 60 minutes or `PUT /openApi/user/auth/userDataStream` fails, call `POST /openApi/user/auth/userDataStream` to obtain a fresh ListenKey before reconnecting (extend every 30 minutes during normal operation).
 2. **Subscribe and buffer first, then backfill via REST**: Immediately after reconnecting and re-subscribing, buffer incoming WebSocket events in memory before calling REST endpoints for snapshots or gap history. Once REST reconciliation finishes, replay only buffered events newer than the REST snapshot version or timestamp so no events are lost across the handoff boundary.
 3. **REST backfill endpoints for public market streams**:
-   - **Depth / Local OrderBook (`@incrDepth`, `@depth`)**: Fetch a fresh full depth snapshot to rebuild the local book (USDT-M: `GET /openApi/swap/v2/quote/depth`, Coin-M: `GET /openApi/cswap/v1/market/depth`, Spot: `GET /openApi/spot/v1/market/depth`), discard buffered frames with `lastUpdateId <= snapshot lastUpdateId`, then apply subsequent updates in order.
+   - **Depth / Local OrderBook (`@incrDepth`, `@depth`)**: For incremental depth (`@incrDepth`), establish a new WebSocket connection and resubscribe, waiting until an `action=all` full snapshot (up to 1024 aggregated levels per side on USDT-M) is actually received on that new connection to replace the local book before applying subsequent `action=update` frames (note: USDT-M `GET /openApi/swap/v2/quote/depth` and Coin-M `GET /openApi/cswap/v1/market/depth` do **not** return `lastUpdateId` and cannot be used to filter or stitch WebSocket deltas; only Spot `GET /openApi/spot/v1/market/depth` carries a point-in-time `lastUpdateId`). For limited-depth channels (`@depth*`), each push or corresponding REST depth response is already a standalone top-N snapshot.
    - **K-Lines (`@kline_*`)**: Query from the last received candle timestamp (overlapping 1–2 bars earlier) as `startTime` via `GET /openApi/swap/v3/quote/klines` (USDT-M), `GET /openApi/cswap/v1/market/klines` (Coin-M), or `GET /openApi/spot/v2/quote/klines` (Spot), deduplicating by candle open timestamp.
    - **Trades (`@trade`)**: Fetch recent trades via `GET /openApi/swap/v2/quote/trades` (USDT-M) or `GET /openApi/spot/v2/quote/trades` (Spot) and deduplicate by trade ID.
 4. **REST backfill endpoints for private order & account streams** (set `startTime` 10–30 seconds before the disconnect timestamp to cover boundary overlap):
@@ -345,15 +352,15 @@ Guaranteed historical lookback windows and per-request `limit` caps vary by prod
 4. **Spot Historical K-Lines (`GET /openApi/spot/v2/quote/historicalKlines`, legacy `GET /openApi/market/his/v1/kline`, fixed UTC+8, max `1000`)**: `1m`–`15m` **365+ days** (from `2025-01-01`), `30m`–`12h` **730+ days** (from `2024-02-24`), `1d` from `2024-01-01`, `3d`/`1w`/`1M` last **720 days** (use the regular Spot K-line endpoint for older `3d`/`1w`/`1M` data). Passing `startTime` returns results in **ascending** order advancing by `startTime + limit × interval`.
 5. When fine-grained intervals fall outside the lookback window, switch to a coarser interval (such as `1h` or `1d`) or paginate chronologically within the supported window.
 
-## How should I maintain a local OrderBook if lastUpdateId gaps occur in the WebSocket incremental depth stream (e.g., BTC-USDT@incrDepth)?
+## How should I initialize and maintain a local OrderBook on USDT-M Perpetual WebSocket incremental depth (e.g., BTC-USDT@incrDepth) when lastUpdateId gaps or reconnects occur?
 
-_Updated: 2026-12-15_
+_Updated: 2026-12-29_
 
-Follow the standard snapshot-plus-delta reconciliation workflow:
-1. Connect to WebSocket, subscribe to <symbol>@incrDepth, and buffer incoming delta events.
-2. Fetch a full depth snapshot via REST (e.g., GET /openApi/swap/v2/quote/depth) to obtain the baseline lastUpdateId.
-3. Discard buffered events with lastUpdateId <= snapshot lastUpdateId, then apply subsequent updates in order (quantity 0 removes the price level).
-4. Whenever a lastUpdateId gap or reconnect is detected, immediately re-fetch the REST depth snapshot and rebuild your local book rather than applying updates across missing frames.
+USDT-M Perpetual `{symbol}@incrDepth` delivers both `action=all` snapshots and `action=update` deltas directly over WebSocket. Maintain your local book as follows:
+1. **Gate initialization on the first `action=all`**: A subscription acknowledgement (`code=0`) is not a snapshot; discard any `action=update` arriving before the first `action=all` and initialize only after `action=all` (up to 1024 aggregated price levels per side) is actually received on the active subscription connection (delivery of `action=all` is best-effort, not guaranteed).
+2. **Replace on `action=all`, overwrite or delete on `action=update`**: Replace the entire local book whenever a subsequent `action=all` arrives (such as periodic refreshes during quiet periods). Apply `action=update` frames in reception order: delete a level when quantity is `0` (including levels cleared or pushed outside the top-1024 window), otherwise overwrite with that updated absolute quantity (not a delta to add).
+3. **Do not stitch against Swap REST depth or rely on a 3-message buffer**: After initialization on an active connection, steady-state frames generally increment `lastUpdateId` by `+1` (`N -> N+1`), but duplicate IDs can appear right at subscription startup, `lastUpdateId` resets across backend nodes on reconnect, and no predecessor ID, update range, or checksum is provided. USDT-M REST `GET /openApi/swap/v2/quote/depth` (up to 1000 levels) returns only timestamp `T` without `lastUpdateId` and cannot be aligned with WebSocket deltas, nor can buffering 3 messages guarantee recovery.
+4. **Rebuild via a fresh connection on any gap or disconnect**: On any disconnect, parse error, post-initialization `lastUpdateId` gap/rollback, or crossed book (`bestBid >= bestAsk`), stop using local state immediately, open a new WebSocket connection, resubscribe, and rebuild only after `action=all` is received on that new connection (ignore old-connection or post-unsubscribe snapshots).
 
 ## How should positionSide and side be passed in One-Way Mode vs. Hedge Mode for perpetual futures orders and leverage?
 
@@ -382,13 +389,13 @@ These three codes indicate distinct risk-control or account-limit conditions:
 100441 (Spot account abnormal / KYC required): Indicates account status restriction or pending advanced identity verification (KYC). Complete verification in your BingX account settings or contact support.
 112414 (Platform total position limit reached): Your total position notional has reached the platform limit. Reduce existing positions or lower your order size before opening new positions.
 
-## How long is the penalty when rate-limited (100410)? Does it affect other endpoints or extend the block if I keep retrying?
+## How long is the penalty when rate-limited (100410)? How do I distinguish IP vs. Account rate limits, and does it affect other endpoints?
 
-_Updated: 2026-12-25_
+_Updated: 2026-12-28_
 
-1. Two distinct `100410` scenarios (not every `100410` is a 300s ban):
+1. Two distinct `100410` scenarios with explicit IP vs. Account scope in `msg` (not every `100410` is a 300s ban):
    - **Instant endpoint throttling** (`msg`: `"Too many requests, please retry later"`, no unblock timestamp): triggered by short-term burst concurrency without entering a 300s temporary block; reduce concurrency and retry using exponential backoff with jitter.
-   - **IP / UID rate-limit temporary block** (`msg`: `"Rate limit exceeded. Please retry after <ms> (in <s>s)."`, with HTTP `Retry-After` seconds): exceeding UID-scoped (1s window) or IP-scoped (10s window) quotas triggers a per-endpoint temporary block (up to 300 seconds / 5 minutes).
+   - **IP / UID rate-limit throttling & temporary block** (`msg` distinguishes `"IP rate limit exceeded"` vs. `"Account rate limit exceeded"`, generic fallback `"rate limited"`, appending `Please retry after <ms> (in <s>s).` when a per-endpoint temporary block up to 300s / 5 minutes is active; **all `100410` responses uniformly include the standard HTTP `Retry-After` header in seconds**): check `msg` to identify whether the shared egress IP or account UID hit the quota, stop polling, and retry after `Retry-After` seconds or the unblock timestamp.
 2. Per-endpoint isolation: Both throttling and temporary blocks apply only to the specific endpoint; other endpoints under the same UID or IP remain unaffected.
 3. Non-extending countdown: Retrying during a temporary block does not reset or extend the timer. The server returns the remaining wait time in both the HTTP `Retry-After` header (seconds) and `msg`. Honor `Retry-After` and stop tight-loop retries to avoid firewall HTTP `418` responses.
 

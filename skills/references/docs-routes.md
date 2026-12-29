@@ -64,7 +64,7 @@ Authoritative mapping from BingX Open API guides, REST endpoints, and WebSocket 
 | Section | Title | `docId` | English URL |
 |---------|-------|---------|-------------|
 | Cookbooks & Quickstarts | 5-Minute USDT-M Perpetual Order Quickstart | `cookbook-swap-order` | `https://developers.bingx.com/api-docs/en?view=docs&id=cookbook-swap-order` |
-| Cookbooks & Quickstarts | Maintaining a Local OrderBook (Snapshot + Incremental Depth) | `cookbook-orderbook` | `https://developers.bingx.com/api-docs/en?view=docs&id=cookbook-orderbook` |
+| Cookbooks & Quickstarts | Maintaining a Local OrderBook (WebSocket Snapshot + Incremental Depth) | `cookbook-orderbook` | `https://developers.bingx.com/api-docs/en?view=docs&id=cookbook-orderbook` |
 | Cookbooks & Quickstarts | Private WebSocket Lifecycle (ListenKey, Gzip & Heartbeat) | `cookbook-ws-private` | `https://developers.bingx.com/api-docs/en?view=docs&id=cookbook-ws-private` |
 | Cookbooks & Quickstarts | VST Demo Trading Zero-Risk Integration Guide | `cookbook-vst-demo` | `https://developers.bingx.com/api-docs/en?view=docs&id=cookbook-vst-demo` |
 | Cookbooks & Quickstarts | Non-Crypto (TradFi Stocks / Gold / Forex) Perpetual Guide | `cookbook-tradfi` | `https://developers.bingx.com/api-docs/en?view=docs&id=cookbook-tradfi` |
@@ -182,6 +182,7 @@ To build a link for any row below, insert its `docId` into:
 | WS | `{symbol}@bookTicker` | Subscribe to the book ticker | `swap-ws-book-ticker` |
 | WS | `SYN-USDT@bookTicker / depth5 / BTC-USDT@bookTicker` | bookTicker connection freshness check | `swap-book-ticker-freshness` |
 | WS | `{symbol}@incrDepth` | Subscribe to incremental depth | `swap-ws-incr-depth` |
+| WS | `ws:Swap:BTC-USDT@incrDepth` | Incremental Depth Information | `swap-ws-Swap-BTC-USDT-incrDepth` |
 
 #### WebSocket Account Data
 

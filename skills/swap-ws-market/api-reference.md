@@ -433,16 +433,16 @@ Example: `BTC-USDT@incrDepth`
 
 These rules apply only to USDT-M `{symbol}@incrDepth`, not to limited-depth, Spot, or Coin-M channels.
 
-1. After subscribing or resubscribing, wait until an `action=all` full snapshot is actually received on the connection carrying the active subscription before initializing the local order book. A successful subscription acknowledgement is not a snapshot; do not initialize from `action=update`.
-2. For `action=all` received during an active subscription on that connection, replace the entire local bid and ask sides with the levels in that message, removing any stale levels.
-3. For `action=update`, apply messages in reception order. Delete a price level when its quantity is zero; otherwise add the level or replace its quantity. Quantities are updated absolute quantities, not deltas to add.
-4. If the connection is interrupted, a `lastUpdateId` gap or rollback occurs, a message cannot be parsed, the client drops messages, or the local order book state becomes untrustworthy, stop using that state. Prefer establishing a new connection and subscribing; rebuild only after an `action=all` full snapshot is actually received on that new connection during its active subscription. Snapshot delivery is not guaranteed; without that snapshot, do not treat the book as synchronized. Do not reuse the old book while waiting for the new snapshot.
-5. Stale snapshots from an old connection and unsubscribe/subscribe acknowledgements do not establish recovery on the new connection. Do not treat any of them as successful recovery.
+1. After subscribing or resubscribing, wait until an `action=all` full snapshot (aggregated by contract price precision up to 1024 levels per side, not the unbounded matching-engine book) is actually received on the connection carrying the active subscription before initializing the local order book. A successful subscription acknowledgement is not a snapshot; do not initialize from `action=update` (discard any `action=update` arriving before that first `action=all`).
+2. For `action=all` received during an active subscription on that connection (including initial snapshots and periodic idle refreshes), replace the entire local bid and ask sides with the levels in that message, removing any stale levels.
+3. For `action=update`, apply messages in reception order. Delete a price level when its quantity is zero (including levels cleared or pushed outside the top-1024 window); otherwise add the level or replace its quantity. Quantities are updated absolute quantities, not deltas to add.
+4. If the connection is interrupted, a `lastUpdateId` gap or rollback occurs, a message cannot be parsed, the client drops messages, or the local order book state becomes untrustworthy (e.g., `bestBid >= bestAsk`), stop using that state. Prefer establishing a new connection and subscribing; rebuild only after an `action=all` full snapshot is actually received on that new connection during its active subscription. Snapshot delivery is not guaranteed; without that snapshot, do not treat the book as synchronized. Do not reuse the old book while waiting for the new snapshot.
+5. Stale snapshots from an old connection, messages received during unsubscription, and unsubscribe/subscribe acknowledgements do not establish recovery on the new connection. Do not treat any of them as successful recovery.
 
 ### Update ID and Recovery Limits
 
-- Within a healthy active subscription, the initial `action=all` full snapshot carries the current `lastUpdateId` (`N`) and subsequent `action=update` frames advance consecutively by `+1` (`N+1`, `N+2`, ...) in reception order.
-- The protocol provides no previous update ID, update ID range, or order book checksum. Therefore, while a `lastUpdateId` discontinuity signals that the local book should be rebuilt, `lastUpdateId` alone does not provide cryptographic or checksum-level completeness proof across reconnects.
+- Within a healthy active subscription after `action=all` initialization, the initial `action=all` full snapshot carries the current node-local `lastUpdateId` (`N`) and subsequent `action=update` (and periodic idle `action=all`) frames advance consecutively by `+1` (`N+1`, `N+2`, ...) in reception order. However, right at subscription startup an `action=update` may arrive just before the initial `action=all` with the same `lastUpdateId` (ignored by rule 1), and reconnecting or routing to another backend node resets `lastUpdateId` to an independent sequence range.
+- The protocol provides no previous update ID, update ID range, or order book checksum, and USDT-M REST `/openApi/swap/v2/quote/depth` (up to 1000 levels) returns only response timestamp `T` without `lastUpdateId` and cannot be aligned with `{symbol}@incrDepth`. Therefore, while a post-initialization `lastUpdateId` discontinuity signals that the local book should be rebuilt, `lastUpdateId` alone does not provide cryptographic or checksum-level completeness proof across reconnects.
 - Buffering a fixed number of incremental messages cannot guarantee recovery of missing data. Do not infer synchronization from a fixed-size buffer alone.
 - The connection helper only forwards messages; the consumer is responsible for book state, discontinuity detection, invalidation, and rebuilding.
 
@@ -453,8 +453,8 @@ These rules apply only to USDT-M `{symbol}@incrDepth`, not to limited-depth, Spo
 | code | `0` indicates success |
 | dataType | `BTC-USDT@incrDepth` |
 | data | Depth message payload; a subscription acknowledgement may instead have `data: null` |
-| data.action | `all` (full snapshot) or `update` (incremental) |
-| data.lastUpdateId | Server-generated depth update sequence ID (int64); starts at `N` on the initial `action=all` snapshot and increments consecutively (`N+1`, `N+2`, ...) on subsequent `action=update` messages |
+| data.action | `all` (aggregated full snapshot, up to 1024 price levels per side) or `update` (incremental update) |
+| data.lastUpdateId | Server-generated node-local depth update sequence ID (int64); starts at `N` on the initial `action=all` snapshot and increments consecutively (`N+1`, `N+2`, ...) during steady streaming after initialization, but may repeat at subscribe startup and resets across nodes on reconnect |
 | data.bids | Bid levels as string pairs `[[price, qty], ...]`; absolute quantities, with zero deleting a level in an update |
 | data.asks | Ask levels as string pairs `[[price, qty], ...]`; absolute quantities, with zero deleting a level in an update |
 | data.time | Unix timestamp in milliseconds when the server constructs the message, not the matching event time |
